@@ -1,0 +1,351 @@
+"use client";
+
+import { getWorkspace } from "@/state/workspace";
+import { connect, createElementAt, duplicate, importImages, lookup, moveCommit, resizeCommit } from "./actions";
+import { clamp, containsRect, inflate, intersects, rectFromPoints, union, type Point, type Rect } from "./geometry";
+import { stackContainerAt, stackIndexAt, withDescendants } from "./operations";
+import type { CanvasRuntime } from "./runtime";
+import { snapRect } from "./snapping";
+import { resetInteraction, selection, useInteraction } from "./stores";
+
+type Mode =
+  | { kind: "idle" }
+  | { kind: "pan"; last: Point }
+  | { kind: "press"; start: Point; id: string | null; alt: boolean }
+  | { kind: "drag"; ids: string[]; all: Set<string>; startWorld: Point; startBox: Rect; snap: Rect[] }
+  | { kind: "marquee"; start: Point; additive: boolean; base: readonly string[] }
+  | { kind: "resize"; id: string; start: Rect; startWorld: Point; aspect: number | null }
+  | { kind: "connect"; fromId: string };
+
+const DRAG_THRESHOLD = 3;
+const SNAP_PX = 6;
+
+/**
+ * All pointer / wheel / drop input for one canvas. Uses native listeners (wheel must be non-passive) and a small
+ * state machine. Writes only to the camera and transient stores while moving; commits one command on release.
+ */
+export class InputController {
+  private mode: Mode = { kind: "idle" };
+  private space = false;
+  private readonly cleanup: (() => void)[] = [];
+
+  constructor(
+    private readonly rt: CanvasRuntime,
+    private readonly el: HTMLElement,
+  ) {}
+
+  attach(): () => void {
+    const on = <K extends keyof HTMLElementEventMap>(
+      type: K,
+      fn: (e: HTMLElementEventMap[K]) => void,
+      opts?: AddEventListenerOptions,
+    ) => {
+      this.el.addEventListener(type, fn as EventListener, opts);
+      this.cleanup.push(() => this.el.removeEventListener(type, fn as EventListener, opts));
+    };
+    on("pointerdown", (e) => this.down(e));
+    on("pointermove", (e) => this.move(e));
+    on("pointerup", (e) => this.up(e));
+    on("pointercancel", () => this.cancel());
+    on("dblclick", (e) => this.dblclick(e));
+    on("wheel", (e) => this.wheel(e), { passive: false });
+    on("dragover", (e) => e.preventDefault());
+    on("drop", (e) => this.drop(e));
+    // Safari trackpad pinch.
+    let lastScale = 1;
+    const gs = (e: Event) => {
+      e.preventDefault();
+      lastScale = 1;
+    };
+    const gc = (e: Event) => {
+      e.preventDefault();
+      const ge = e as Event & { scale: number; clientX: number; clientY: number };
+      this.rt.camera.zoomAt(this.local(ge), ge.scale / lastScale);
+      lastScale = ge.scale;
+    };
+    this.el.addEventListener("gesturestart", gs);
+    this.el.addEventListener("gesturechange", gc);
+    this.cleanup.push(() => {
+      this.el.removeEventListener("gesturestart", gs);
+      this.el.removeEventListener("gesturechange", gc);
+    });
+    return () => this.cleanup.splice(0).forEach((f) => f());
+  }
+
+  setSpace(down: boolean): void {
+    this.space = down;
+    this.el.style.cursor = down ? "grab" : "";
+  }
+
+  private local(e: { clientX: number; clientY: number }): Point {
+    const r = this.el.getBoundingClientRect();
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
+  }
+
+  private world(e: { clientX: number; clientY: number }): Point {
+    return this.rt.camera.screenToWorld(this.local(e));
+  }
+
+  private elementIdAt(target: EventTarget | null): string | null {
+    return (target instanceof Element && target.closest<HTMLElement>("[data-el-id]")?.dataset.elId) || null;
+  }
+
+  // ---------- pointer ----------
+
+  private down(e: PointerEvent): void {
+    if (e.button === 2) return;
+    const target = e.target as Element;
+    const editing = selection.get().editingId;
+    if (editing && target.closest(`[data-el-id="${editing}"]`)) return; // let the text field handle it
+    if (editing) selection.edit(null);
+    this.el.setPointerCapture(e.pointerId);
+
+    if (e.button === 1 || this.space) {
+      this.mode = { kind: "pan", last: this.local(e) };
+      useInteraction.setState({ panning: true });
+      this.el.style.cursor = "grabbing";
+      return;
+    }
+
+    const resizeId = target.closest<HTMLElement>("[data-resize-handle]")?.dataset.resizeHandle;
+    if (resizeId) {
+      const el = getWorkspace().bus.state.elements[resizeId];
+      const caps = lookup(el.type)?.capabilities;
+      this.mode = {
+        kind: "resize",
+        id: resizeId,
+        start: { x: el.x, y: el.y, w: el.w, h: el.h },
+        startWorld: this.world(e),
+        aspect: caps?.aspectLocked ? el.w / el.h : null,
+      };
+      return;
+    }
+
+    if (target.closest("[data-conn-handle]")) {
+      const fromId = this.elementIdAt(target);
+      if (fromId) {
+        this.mode = { kind: "connect", fromId };
+        useInteraction.setState({ connectorDraft: { fromId, to: this.world(e), targetId: null } });
+        return;
+      }
+    }
+
+    const connectorId = target.closest<SVGElement>("[data-connector-id]")?.dataset.connectorId;
+    if (connectorId) {
+      selection.selectConnector(connectorId, e.shiftKey);
+      this.mode = { kind: "idle" };
+      return;
+    }
+
+    const id = this.elementIdAt(target);
+    if (id) {
+      const sel = selection.get();
+      if (e.shiftKey) selection.toggle(id);
+      else if (!sel.set.has(id)) selection.select([id]);
+      this.mode = { kind: "press", start: this.local(e), id, alt: e.altKey };
+      return;
+    }
+
+    if (!e.shiftKey) selection.clear();
+    this.mode = { kind: "marquee", start: this.local(e), additive: e.shiftKey, base: selection.get().ids };
+  }
+
+  private move(e: PointerEvent): void {
+    const m = this.mode;
+    switch (m.kind) {
+      case "pan": {
+        const p = this.local(e);
+        this.rt.camera.panBy(p.x - m.last.x, p.y - m.last.y);
+        m.last = p;
+        return;
+      }
+      case "press": {
+        const p = this.local(e);
+        if (Math.hypot(p.x - m.start.x, p.y - m.start.y) < DRAG_THRESHOLD) return;
+        this.beginDrag(m.alt, this.rt.camera.screenToWorld(m.start));
+        this.move(e);
+        return;
+      }
+      case "drag":
+        return this.updateDrag(e);
+      case "marquee": {
+        const p = this.local(e);
+        const screen = rectFromPoints(m.start, p);
+        if (screen.w < 2 && screen.h < 2) return;
+        useInteraction.setState({ marquee: screen });
+        const tl = this.rt.camera.screenToWorld({ x: screen.x, y: screen.y });
+        const world = { x: tl.x, y: tl.y, w: screen.w / this.rt.camera.value.zoom, h: screen.h / this.rt.camera.value.zoom };
+        const state = getWorkspace().bus.state;
+        const hits = [...this.rt.index.query(world)].filter((id) => {
+          const el = state.elements[id];
+          // Frames are only picked when fully enclosed, so a marquee inside a section selects its cards.
+          return lookup(el.type)?.capabilities.childLayout === "free" ? containsRect(world, el) : intersects(world, el);
+        });
+        selection.select(m.additive ? [...new Set([...m.base, ...hits])] : hits);
+        return;
+      }
+      case "resize": {
+        const w = this.world(e);
+        let nw = Math.max(40, m.start.w + (w.x - m.startWorld.x));
+        let nh = Math.max(32, m.start.h + (w.y - m.startWorld.y));
+        if (m.aspect) {
+          if (nw / nh > m.aspect) nh = nw / m.aspect;
+          else nw = nh * m.aspect;
+        }
+        useInteraction.setState({ resize: { id: m.id, rect: { x: m.start.x, y: m.start.y, w: nw, h: nh } } });
+        return;
+      }
+      case "connect": {
+        const target = document.elementFromPoint(e.clientX, e.clientY);
+        const over = this.elementIdAt(target);
+        const state = getWorkspace().bus.state;
+        const ok = over && over !== m.fromId && lookup(state.elements[over]?.type ?? "")?.capabilities.connectable;
+        useInteraction.setState({ connectorDraft: { fromId: m.fromId, to: this.world(e), targetId: ok ? over : null } });
+        return;
+      }
+    }
+  }
+
+  private beginDrag(alt: boolean, startWorld: Point): void {
+    const state = getWorkspace().bus.state;
+    let ids = selection.get().ids.filter((id) => state.elements[id] && !state.elements[id].locked);
+    // Only top-level members of the selection move themselves; descendants follow their parents.
+    const set = new Set(ids);
+    ids = ids.filter((id) => {
+      let p = state.elements[id].parentId;
+      while (p) {
+        if (set.has(p)) return false;
+        p = state.elements[p]?.parentId ?? null;
+      }
+      return true;
+    });
+    if (!ids.length) {
+      this.mode = { kind: "idle" };
+      return;
+    }
+    if (alt) ids = duplicate(this.rt, ids, { x: 0, y: 0 });
+    const fresh = getWorkspace().bus.state;
+    const all = withDescendants(fresh, ids);
+    const startBox = union(ids.map((id) => fresh.elements[id]))!;
+    const near = this.rt.index.query(inflate(startBox, 1200));
+    const snap = [...near]
+      .filter((id) => !all.has(id))
+      .map((id) => fresh.elements[id])
+      .slice(0, 200);
+    this.mode = { kind: "drag", ids, all, startWorld, startBox, snap };
+    useInteraction.setState({ drag: { ids: all, dx: 0, dy: 0 } });
+  }
+
+  private updateDrag(e: PointerEvent): void {
+    const m = this.mode;
+    if (m.kind !== "drag") return;
+    const w = this.world(e);
+    let dx = w.x - m.startWorld.x;
+    let dy = w.y - m.startWorld.y;
+    let guides: ReturnType<typeof snapRect>["guides"] = [];
+    if (!e.metaKey && !e.ctrlKey) {
+      const r = snapRect(
+        { ...m.startBox, x: m.startBox.x + dx, y: m.startBox.y + dy },
+        m.snap,
+        SNAP_PX / this.rt.camera.value.zoom,
+      );
+      dx += r.dx;
+      dy += r.dy;
+      guides = r.guides;
+    }
+
+    const state = getWorkspace().bus.state;
+    const cards = m.ids.filter((id) => !lookup(state.elements[id].type)?.capabilities.containsChildren);
+    let dropTarget = null;
+    let shift = new Map<string, number>();
+    if (cards.length === m.ids.length) {
+      const containerId = stackContainerAt(state, lookup, this.rt.boardId, w, m.all);
+      if (containerId) {
+        const index = stackIndexAt(state, lookup, containerId, w.y, m.all);
+        dropTarget = { containerId, index };
+        guides = [];
+        const room = cards.reduce((s, id) => s + state.elements[id].h + 10, 0);
+        const order = lookup(state.elements[containerId].type)!
+          .childOrder(state.elements[containerId])
+          .filter((id) => !m.all.has(id));
+        shift = new Map(order.slice(index).map((id) => [id, room]));
+      }
+    }
+    useInteraction.setState({ drag: { ids: m.all, dx, dy }, guides, dropTarget, shift });
+  }
+
+  private up(e: PointerEvent): void {
+    const m = this.mode;
+    this.mode = { kind: "idle" };
+    if (this.el.hasPointerCapture(e.pointerId)) this.el.releasePointerCapture(e.pointerId);
+    switch (m.kind) {
+      case "pan":
+        useInteraction.setState({ panning: false });
+        this.el.style.cursor = this.space ? "grab" : "";
+        break;
+      case "drag": {
+        const { drag, dropTarget } = useInteraction.getState();
+        resetInteraction();
+        if (drag && (drag.dx || drag.dy || dropTarget))
+          moveCommit({ ids: m.ids, dx: Math.round(drag.dx), dy: Math.round(drag.dy), dropTarget });
+        break;
+      }
+      case "resize": {
+        const r = useInteraction.getState().resize;
+        resetInteraction();
+        if (r) resizeCommit(r.id, r.rect);
+        break;
+      }
+      case "connect": {
+        const d = useInteraction.getState().connectorDraft;
+        resetInteraction();
+        if (d?.targetId) connect(this.rt, d.fromId, d.targetId);
+        break;
+      }
+      default:
+        resetInteraction();
+    }
+  }
+
+  private cancel(): void {
+    this.mode = { kind: "idle" };
+    resetInteraction();
+  }
+
+  private dblclick(e: MouseEvent): void {
+    const id = this.elementIdAt(e.target);
+    const state = getWorkspace().bus.state;
+    if (id) {
+      if (lookup(state.elements[id].type)?.capabilities.editableText && !state.elements[id].locked) selection.edit(id);
+      return;
+    }
+    createElementAt(this.rt, "note", this.world(e));
+  }
+
+  // ---------- wheel / trackpad ----------
+
+  private wheel(e: WheelEvent): void {
+    if (e.target instanceof HTMLTextAreaElement && e.target.scrollHeight > e.target.clientHeight) return;
+    e.preventDefault();
+    const p = this.local(e);
+    const lineScale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+    const dx = e.deltaX * lineScale;
+    const dy = e.deltaY * lineScale;
+    // Pinch (ctrlKey on trackpads) or a classic mouse wheel → zoom around the cursor; two-finger scroll → pan.
+    const mouseWheel = e.deltaMode !== 0 || (dx === 0 && Math.abs(dy) >= 40 && Number.isInteger(dy));
+    if (e.ctrlKey || e.metaKey || mouseWheel) {
+      const factor = Math.exp(-clamp(dy, -60, 60) * (e.ctrlKey ? 0.012 : 0.0025));
+      this.rt.camera.zoomAt(p, factor);
+    } else {
+      this.rt.camera.panBy(-dx, -dy);
+    }
+  }
+
+  // ---------- files ----------
+
+  private drop(e: DragEvent): void {
+    e.preventDefault();
+    const files = [...(e.dataTransfer?.files ?? [])];
+    if (files.length) void importImages(this.rt, files, this.world(e));
+  }
+}

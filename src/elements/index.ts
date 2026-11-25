@@ -1,0 +1,24 @@
+import { ColumnElement } from "./column/model";
+import { ColumnView } from "./column/View";
+import { HeadingElement } from "./heading/model";
+import { HeadingView } from "./heading/View";
+import { ImageElement } from "./image/model";
+import { ImageView } from "./image/View";
+import { NoteElement } from "./note/model";
+import { NoteView } from "./note/View";
+import { elementRegistry } from "./registry";
+import { SectionElement } from "./section/model";
+import { SectionView } from "./section/View";
+
+/** Every element type registers here. Adding a type never touches src/canvas. */
+let registered = false;
+export function registerElements() {
+  if (registered) return elementRegistry;
+  registered = true;
+  return elementRegistry
+    .register(new NoteElement(), { Render: NoteView, card: true, shortcut: "n", toolbar: { order: 1, icon: "note" } })
+    .register(new HeadingElement(), { Render: HeadingView, card: false, shortcut: "h", toolbar: { order: 2, icon: "heading" } })
+    .register(new ImageElement(), { Render: ImageView, card: true, shortcut: "i", toolbar: { order: 3, icon: "image" } })
+    .register(new ColumnElement(), { Render: ColumnView, card: false, shortcut: "c", toolbar: { order: 4, icon: "column" } })
+    .register(new SectionElement(), { Render: SectionView, card: false, shortcut: "s", toolbar: { order: 5, icon: "section" } });
+}

@@ -100,7 +100,8 @@ status, done, priority, lighting_setup_id null, source_element_ids), `script_ver
 npm install
 npm run dev                 # http://localhost:3000 (data lives in this browser's IndexedDB)
 npm run test                # vitest
-npm run test:e2e            # playwright
+npm run test:e2e            # playwright (reuses a running dev server on E2E_PORT, default 3200; uses local Chrome/Brave)
+~/.claude/skills/feliratozas/.venv/bin/python scripts/perf-bench.py http://localhost:3000   # pan/zoom frame times
 npm run lint && npm run typecheck && npm run build
 ```
 
@@ -120,7 +121,7 @@ ANTHROPIC_MODEL=claude-sonnet-5-5
 
 - [x] **0. Plan** — CLAUDE.md, docs/PLAN.md, questions answered (storage: local IndexedDB first)
 - [x] **1. Foundation** — repo, lint/format, domain core, CommandBus + undo/redo, ElementRegistry, IndexedDB repository + autosave · done: unit tests for commands/undo · deferred: Supabase + owner auth `TODO(phase-supabase)`
-- [ ] **2. Canvas engine** — camera, pan/zoom, culling, selection, drag, marquee, snapping, connectors, note/heading/image/column/section, autosave · done: 300+ element seed pans/zooms smoothly, undo for everything
+- [x] **2. Canvas engine** — camera (rAF, eased fly-to), wheel/pinch/space-pan, spatial-index culling + LOD, selection/marquee, drag with snapping guides, alt-drag duplicate, resize, lock, colour tags, align/distribute/tidy, connectors (bezier/straight, solid/dashed), copy/paste across boards, note/heading/image/column/section, autosave · verified: 343-element board at ~60 fps (median 16.6 ms, p95 <19 ms, `scripts/perf-bench.py`), E2E green · deferred: TipTap rich text in notes `TODO(phase-3)`, edge auto-pan while dragging
 - [ ] **3. Rich elements & navigation** — link/YouTube cards, nested boards + fly-in, documents, comments, minimap, outline, cmd-K, templates, demo seed
 - [ ] **4. Production layer & views** — scenes/shots, shot cards, Shot List (+ on-set mode), Timeline + animatic, script versions + diff · done: two-way sync
 - [ ] **5. AI** — serializer, caption cache, cmd-J bar with real streamed stages, proposal/diff layer, tools in order (generate_scenes, generate_shot_list, update_shots, coverage_check, plan_shoot_days, draft_script_version, pitch_outline), gear profiles · done: demo "Turn this plan into a production shot list" → valid, cited, one-click accept, one-key undo

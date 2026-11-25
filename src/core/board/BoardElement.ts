@@ -9,6 +9,8 @@ export interface ElementCapabilities {
   connectable: boolean;
   /** Columns and sections own children via `parentId`. */
   containsChildren: boolean;
+  /** How a container places children: sections keep free positions, columns stack them. */
+  childLayout?: "free" | "stack";
   /** Double-click enters text editing. */
   editableText: boolean;
 }
@@ -97,4 +99,26 @@ export abstract class BoardElement<TContent> {
   validateContent(content: unknown): TContent {
     return this.contentSchema.parse(content);
   }
+
+  // ---- stack containers (columns) override these ----
+
+  /** Ordered child ids of a stack container. */
+  childOrder(_container: ElementRecord<TContent>): string[] {
+    return [];
+  }
+
+  /** Content with a new child order (returned, not mutated). */
+  withChildOrder(container: ElementRecord<TContent>, _childIds: string[]): TContent {
+    return container.content;
+  }
+
+  /** Positions of stacked children and the resulting container height. */
+  layoutStack(container: ElementRecord<TContent>, children: readonly ElementRecord[]): StackLayout {
+    return { height: container.h, positions: children.map((c) => ({ id: c.id, x: c.x, y: c.y, w: c.w })) };
+  }
+}
+
+export interface StackLayout {
+  height: number;
+  positions: { id: string; x: number; y: number; w: number }[];
 }

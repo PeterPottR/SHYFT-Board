@@ -1,0 +1,196 @@
+"use client";
+
+import {
+  arrange,
+  bringToFront,
+  createElementAt,
+  deleteConnectors,
+  deleteElements,
+  duplicate,
+  setColor,
+  toggleLock,
+  updateConnectorStyle,
+  type ArrangeKind,
+} from "@/canvas/actions";
+import { openImagePicker, viewCenter, zoomToFit } from "@/canvas/keyboard";
+import { useCanvas, useZoom } from "@/canvas/runtime";
+import { useSelection } from "@/canvas/stores";
+import type { ColorTag } from "@/core/board/records";
+import { TAG_COLORS } from "@/elements/shared/colors";
+import { elementRegistry } from "@/elements/registry";
+import { useDoc } from "@/state/workspace";
+import { Icon } from "./icons";
+import { UndoRedo } from "./UndoRedo";
+
+const panel = "rounded-[var(--radius)] border border-border bg-bg-elev/95 shadow-[0_10px_40px_rgba(0,0,0,0.5)] backdrop-blur";
+const iconBtn =
+  "grid h-8 w-8 place-items-center rounded-md text-fg-muted transition-colors hover:bg-bg-elev-2 hover:text-fg disabled:pointer-events-none disabled:opacity-30";
+
+/** Milanote-style element bar, bottom centre. */
+export function ElementToolbar() {
+  const rt = useCanvas();
+  const types = elementRegistry
+    .list()
+    .filter((t) => t.view.toolbar)
+    .sort((a, b) => a.view.toolbar!.order - b.view.toolbar!.order);
+  return (
+    <div
+      className={`${panel} absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-1 p-1.5`}
+      role="toolbar"
+      aria-label="Add elements"
+    >
+      {types.map(({ handler, view }) => (
+        <button
+          key={handler.type}
+          title={`${handler.label} (${view.shortcut?.toUpperCase()})`}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() =>
+            handler.type === "image"
+              ? openImagePicker(rt)
+              : createElementAt(rt, handler.type, viewCenter(rt), { avoidOverlap: true })
+          }
+          className="flex w-16 flex-col items-center gap-1 rounded-lg px-2 py-1.5 text-fg-muted transition-colors hover:bg-bg-elev-2 hover:text-fg"
+        >
+          <Icon name={view.toolbar!.icon} size={20} />
+          <span className="text-[11px]">{handler.label}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Zoom controls + undo/redo, bottom left. */
+export function ZoomControls() {
+  const rt = useCanvas();
+  const zoom = useZoom();
+  const zoomBy = (f: number) => {
+    const { w, h } = rt.camera.viewportSize;
+    const c = rt.camera.value;
+    const target = Math.min(4, Math.max(0.05, c.zoom * f));
+    const k = target / c.zoom;
+    void rt.camera.flyTo({ zoom: target, x: w / 2 - (w / 2 - c.x) * k, y: h / 2 - (h / 2 - c.y) * k }, 220);
+  };
+  return (
+    <div className="absolute bottom-4 left-4 flex items-center gap-2">
+      <UndoRedo />
+      <div className={`${panel} flex items-center gap-0.5 p-1`}>
+        <button className={iconBtn} onClick={() => zoomBy(1 / 1.25)} aria-label="Zoom out" title="Zoom out">
+          <Icon name="minus" size={16} />
+        </button>
+        <span className="w-12 text-center text-xs tabular-nums text-fg-muted">{Math.round(zoom * 100)}%</span>
+        <button className={iconBtn} onClick={() => zoomBy(1.25)} aria-label="Zoom in" title="Zoom in">
+          <Icon name="plus" size={16} />
+        </button>
+        <button className={iconBtn} onClick={() => zoomToFit(rt)} aria-label="Zoom to fit" title="Zoom to fit (⇧1)">
+          <Icon name="fit" size={16} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+const COLORS: ColorTag[] = ["none", "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "gray"];
+const ARRANGE: { kind: ArrangeKind; icon: string; label: string }[] = [
+  { kind: "left", icon: "alignLeft", label: "Align left" },
+  { kind: "hcenter", icon: "alignCenter", label: "Align centre" },
+  { kind: "right", icon: "alignRight", label: "Align right" },
+  { kind: "top", icon: "alignTop", label: "Align top" },
+  { kind: "vcenter", icon: "alignMiddle", label: "Align middle" },
+  { kind: "bottom", icon: "alignBottom", label: "Align bottom" },
+  { kind: "distribute-x", icon: "distX", label: "Distribute horizontally" },
+  { kind: "distribute-y", icon: "distY", label: "Distribute vertically" },
+  { kind: "tidy", icon: "tidy", label: "Tidy into grid" },
+];
+
+/** Contextual actions for the current selection, top centre. */
+export function SelectionToolbar() {
+  const rt = useCanvas();
+  const ids = useSelection((s) => s.ids);
+  const connectorIds = useSelection((s) => s.connectorIds);
+  const editing = useSelection((s) => s.editingId);
+  const locked = useDoc((s) => ids.length > 0 && ids.every((id) => s.elements[id]?.locked));
+
+  if (connectorIds.size) {
+    const cids = [...connectorIds];
+    return (
+      <div className={`${panel} absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-0.5 p-1`}>
+        <button className={iconBtn} title="Solid" onClick={() => updateConnectorStyle(cids, { style: "solid" })}>
+          <Icon name="solid" />
+        </button>
+        <button className={iconBtn} title="Dashed" onClick={() => updateConnectorStyle(cids, { style: "dashed" })}>
+          <Icon name="dashed" />
+        </button>
+        <button className={`${iconBtn} w-auto px-2 text-xs`} onClick={() => updateConnectorStyle(cids, { curved: true })}>
+          Curved
+        </button>
+        <button className={`${iconBtn} w-auto px-2 text-xs`} onClick={() => updateConnectorStyle(cids, { curved: false })}>
+          Straight
+        </button>
+        <Divider />
+        <button className={iconBtn} title="Delete" onClick={() => deleteConnectors(cids)}>
+          <Icon name="trash" />
+        </button>
+      </div>
+    );
+  }
+  if (!ids.length || editing) return null;
+
+  return (
+    <div
+      className={`${panel} absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-0.5 p-1`}
+      role="toolbar"
+      aria-label="Selection"
+    >
+      <span className="whitespace-nowrap px-2 text-xs text-fg-faint">{ids.length} selected</span>
+      <Divider />
+      {COLORS.map((c) => (
+        <button
+          key={c}
+          title={c === "none" ? "No colour" : c}
+          onClick={() => setColor(ids, c)}
+          className="grid h-7 w-6 place-items-center"
+          aria-label={`Colour ${c}`}
+        >
+          <span
+            className="h-3.5 w-3.5 rounded-full border border-white/20"
+            style={{ background: c === "none" ? "transparent" : TAG_COLORS[c] }}
+          />
+        </button>
+      ))}
+      {ids.length > 1 && (
+        <>
+          <Divider />
+          {ARRANGE.map((a) => (
+            <button key={a.kind} className={iconBtn} title={a.label} aria-label={a.label} onClick={() => arrange(ids, a.kind)}>
+              <Icon name={a.icon} size={16} />
+            </button>
+          ))}
+        </>
+      )}
+      <Divider />
+      <button className={iconBtn} title="Bring to front (⌘])" onClick={() => bringToFront(rt, ids)}>
+        <Icon name="front" size={16} />
+      </button>
+      <button className={iconBtn} title="Duplicate (⌘D, or ⌥-drag)" onClick={() => duplicate(rt, ids)}>
+        <Icon name="copy" size={16} />
+      </button>
+      <button className={iconBtn} title={locked ? "Unlock (⌘L)" : "Lock (⌘L)"} onClick={() => toggleLock(ids)}>
+        <Icon name={locked ? "unlock" : "lock"} size={16} />
+      </button>
+      <button className={iconBtn} title="Delete (⌫)" onClick={() => deleteElements(ids)}>
+        <Icon name="trash" size={16} />
+      </button>
+      <button
+        className={`${iconBtn} w-auto whitespace-nowrap px-2 text-xs`}
+        onClick={() => zoomToFit(rt, ids)}
+        title="Zoom to selection (⇧2)"
+      >
+        Zoom to
+      </button>
+    </div>
+  );
+}
+
+function Divider() {
+  return <span className="mx-1 h-5 w-px bg-border" />;
+}

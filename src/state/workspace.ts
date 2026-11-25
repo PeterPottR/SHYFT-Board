@@ -6,7 +6,8 @@ import { emptyDocState, type DocState } from "@/core/state";
 import { Autosaver, type SaveStatus } from "@/data/autosave";
 import { IndexedDbRepository } from "@/data/indexeddb-repository";
 import type { ProjectRepository } from "@/data/repository";
-import { elementRegistry } from "@/elements/registry";
+import { registerElements } from "@/elements";
+import { IndexedDbAssetStore, type AssetStore } from "@/data/assets";
 
 /** React-facing document store. Components select single records: `useDoc((s) => s.elements[id])`. */
 export const useDoc = create<DocState>(() => emptyDocState());
@@ -26,6 +27,7 @@ export interface Workspace {
   bus: CommandBus;
   repo: ProjectRepository;
   autosaver: Autosaver;
+  assets: AssetStore;
 }
 
 let workspace: Workspace | null = null;
@@ -34,6 +36,7 @@ let workspace: Workspace | null = null;
 export function getWorkspace(): Workspace {
   if (workspace) return workspace;
   const host: StateHost = { get: () => useDoc.getState(), set: (s) => useDoc.setState(s, true) };
+  const elementRegistry = registerElements();
   const registry = createCommandRegistry((type) => elementRegistry.find(type)?.handler);
   const bus = new CommandBus(host, registry);
   const repo = new IndexedDbRepository();
@@ -50,6 +53,6 @@ export function getWorkspace(): Workspace {
   autosaver.onStatus((saveStatus) => useWorkspaceMeta.setState({ saveStatus }));
   if (typeof window !== "undefined") window.addEventListener("pagehide", () => void autosaver.flush());
 
-  workspace = { bus, repo, autosaver };
+  workspace = { bus, repo, autosaver, assets: new IndexedDbAssetStore() };
   return workspace;
 }

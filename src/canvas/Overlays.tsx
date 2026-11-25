@@ -1,0 +1,76 @@
+"use client";
+
+import { useShallow } from "zustand/react/shallow";
+import { elementRegistry } from "@/elements/registry";
+import { useDoc } from "@/state/workspace";
+import { union } from "./geometry";
+import { useZoom } from "./runtime";
+import { useInteraction, useSelection } from "./stores";
+
+/** Selection bounds and the resize handle (world space, handles kept at constant screen size). */
+export function SelectionOverlay() {
+  const ids = useSelection((s) => s.ids);
+  const editing = useSelection((s) => s.editingId);
+  const rects = useDoc(useShallow((s) => ids.map((id) => s.elements[id]).filter(Boolean)));
+  const drag = useInteraction((s) => s.drag);
+  const resize = useInteraction((s) => s.resize);
+  const zoom = useZoom();
+  if (!rects.length || editing) return null;
+
+  const shown = rects.map((r) =>
+    resize?.id === r.id ? { ...resize.rect } : drag?.ids.has(r.id) ? { x: r.x + drag.dx, y: r.y + drag.dy, w: r.w, h: r.h } : r,
+  );
+  const b = union(shown)!;
+  const single = rects.length === 1 ? rects[0] : null;
+  const resizable = single && !single.locked && elementRegistry.find(single.type)?.handler.capabilities.resizable;
+  const s = 1 / zoom;
+  const pad = 6 * s;
+
+  return (
+    <div className="pointer-events-none absolute left-0 top-0" style={{ zIndex: 200000 }}>
+      {rects.length > 1 && (
+        <div
+          className="absolute rounded-[10px] border border-dashed border-accent/70"
+          style={{ left: b.x - pad, top: b.y - pad, width: b.w + pad * 2, height: b.h + pad * 2, borderWidth: s }}
+        />
+      )}
+      {resizable && !drag && (
+        <div
+          data-resize-handle={single.id}
+          className="pointer-events-auto absolute cursor-nwse-resize rounded-full border-bg bg-accent shadow"
+          style={{ left: b.x + b.w - 7 * s, top: b.y + b.h - 7 * s, width: 14 * s, height: 14 * s, borderWidth: 2 * s }}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Alignment guides while dragging. */
+export function Guides() {
+  const guides = useInteraction((s) => s.guides);
+  const zoom = useZoom();
+  if (!guides.length) return null;
+  return (
+    <svg className="pointer-events-none absolute left-0 top-0 overflow-visible" width="1" height="1" style={{ zIndex: 200001 }}>
+      {guides.map((g, i) =>
+        g.axis === "x" ? (
+          <line key={i} x1={g.at} x2={g.at} y1={g.from - 20} y2={g.to + 20} stroke="#ff5ca8" strokeWidth={1 / zoom} />
+        ) : (
+          <line key={i} y1={g.at} y2={g.at} x1={g.from - 20} x2={g.to + 20} stroke="#ff5ca8" strokeWidth={1 / zoom} />
+        ),
+      )}
+    </svg>
+  );
+}
+
+/** Screen-space marquee rectangle. */
+export function Marquee() {
+  const m = useInteraction((s) => s.marquee);
+  if (!m) return null;
+  return (
+    <div
+      className="pointer-events-none absolute rounded-[4px] border border-accent/80 bg-accent/10"
+      style={{ left: m.x, top: m.y, width: m.w, height: m.h, zIndex: 10 }}
+    />
+  );
+}

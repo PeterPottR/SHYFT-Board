@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
 import { getWorkspace, useDoc } from "@/state/workspace";
+import { CanvasView } from "@/canvas/CanvasView";
+import { seedPerfBoard } from "@/seed/perf";
+import { ElementToolbar, SelectionToolbar, ZoomControls } from "./chrome/CanvasChrome";
 import { SaveIndicator } from "./chrome/SaveIndicator";
-import { UndoRedo } from "./chrome/UndoRedo";
 import { useGlobalShortcuts } from "./chrome/useGlobalShortcuts";
 
 type LoadState = "loading" | "ready" | "missing" | "error";
@@ -13,6 +15,7 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
   const { projectId } = use(params);
   const [load, setLoad] = useState<LoadState>("loading");
   const project = useDoc((s) => s.projects[projectId]);
+  const [seeding, setSeeding] = useState<string | null>(null);
   useGlobalShortcuts();
 
   useEffect(() => {
@@ -47,18 +50,34 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
         </Link>
         <span className="text-fg-faint">/</span>
         <span className="font-medium">{project?.title ?? "…"}</span>
-        <div className="ml-auto">
+        <div className="ml-auto flex items-center gap-4">
+          {process.env.NODE_ENV !== "production" && project && (
+            <button
+              className="text-xs text-fg-faint hover:text-fg"
+              disabled={!!seeding}
+              onClick={() => {
+                setSeeding("Starting…");
+                void seedPerfBoard(project.id, project.rootBoardId, setSeeding).finally(() =>
+                  setTimeout(() => setSeeding(null), 1500),
+                );
+              }}
+            >
+              {seeding ?? "Add perf test board (dev)"}
+            </button>
+          )}
           <SaveIndicator />
         </div>
       </header>
       <main className="relative flex-1 overflow-hidden">
-        {/* TODO(phase-2): CanvasView replaces this placeholder. */}
-        <div className="grid h-full place-items-center text-sm text-fg-faint">
-          {load === "loading" ? "Loading…" : "Canvas arrives in phase 2."}
-        </div>
-        <div className="absolute bottom-4 left-4">
-          <UndoRedo />
-        </div>
+        {load === "ready" && project ? (
+          <CanvasView key={project.rootBoardId} projectId={project.id} boardId={project.rootBoardId}>
+            <SelectionToolbar />
+            <ElementToolbar />
+            <ZoomControls />
+          </CanvasView>
+        ) : (
+          <div className="grid h-full place-items-center text-sm text-fg-faint">Loading…</div>
+        )}
       </main>
     </div>
   );
