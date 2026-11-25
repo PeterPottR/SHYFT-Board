@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+/* Dark-first design tokens. Canvas and chrome both read these. */
+:root {
+  --bg: #0b0b0c;
+  --bg-elev: #141416;
+  --bg-elev-2: #1b1b1e;
+  --border: #26262a;
+  --border-strong: #34343a;
+  --fg: #ececee;
+  --fg-muted: #9a9aa2;
+  --fg-faint: #63636b;
+  --accent: #e8c547;
+  --danger: #ef5350;
+  --ok: #4caf7d;
+  --radius: 10px;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elev: var(--bg-elev);
+  --color-bg-elev-2: var(--bg-elev-2);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-faint: var(--fg-faint);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--fg);
+  color-scheme: dark;
+}
+
+body {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

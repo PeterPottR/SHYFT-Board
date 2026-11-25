@@ -16,7 +16,7 @@ Short plan; the full brief lives in the original prompt, the rules in [../CLAUDE
 | DnD in lists | dnd-kit (columns, Shot List rows, Timeline) | Accessible, animated reordering |
 | Palette | cmdk | Standard cmd-K |
 | Diff | jsdiff (`diff`) word-level for script versions | Small, MIT |
-| Persistence | Repository interfaces; Supabase adapter; dirty-set → debounced batched upserts; optimistic UI + "Saved" indicator | No save buttons, swappable backend |
+| Persistence | Repository interfaces; IndexedDB adapter now, Supabase later; dirty-set → debounced batched upserts; optimistic UI + "Saved" indicator | No save buttons, swappable backend |
 | Images | Supabase Storage; client makes a small thumb (createImageBitmap → canvas) + blurhash-style colour; original lazy | Progressive loading |
 | Links | `/api/unfurl`: YouTube/Vimeo oEmbed, else OpenGraph scrape (server-side) | Thumbnails + titles for AI context |
 | AI transport | Route handler streams SSE events `{stage, message, progress}` from real pipeline steps | No fake timers |
@@ -47,6 +47,6 @@ All planned dependencies are MIT/Apache; nothing with a paid production licence.
 
 ## Risks
 
-- **Supabase local needs Docker** — not installed on this Mac (see open question).
+- Storage is local IndexedDB for now (owner decision, 2026-11-25); Supabase + auth + image Storage come later behind `ProjectRepository`. Docker is not installed on this Mac.
 - 60 fps with 500+ image cards depends on LOD + thumbnails; measured in phase 2, not assumed.
 - PDF via Playwright works locally; a serverless deploy would need a Chromium build (decide when deploying).

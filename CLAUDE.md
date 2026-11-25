@@ -23,7 +23,7 @@
 | State | Zustand store + Immer; every mutation is a `Command` through `CommandBus` (undo/redo, audit log, AI batches) |
 | Canvas | Custom DOM canvas: one camera transform (`translate + scale`) on a world container, cards = DOM nodes, connectors = one SVG layer. rAF-batched camera, spatial-index culling, LOD at low zoom, GPU transforms |
 | Rich text | TipTap (MIT core only, no Pro extensions) for notes and document cards |
-| Data | Supabase (Postgres, Storage, Auth) via Supabase CLI locally, behind repository interfaces in `src/data/` (IndexedDB adapter possible later) |
+| Data | **Today: local-first IndexedDB** (`IndexedDbRepository`). Supabase (Postgres, Storage, Auth) plugs in later behind the same `ProjectRepository` interface in `src/data/` — `TODO(phase-supabase)` |
 | AI | Anthropic Messages API, **server-side only** (route handlers). Model from `ANTHROPIC_MODEL` (default `claude-sonnet-5-5`). Structured output = tool use + strict JSON schema, validated with zod, one retry. Progress streamed (SSE) |
 | Tests | Vitest (domain, commands, serializers, AI validation) · Playwright (key E2E flows) |
 | PDF | Server route: HTML → PDF with Playwright `page.pdf()` |
@@ -46,12 +46,20 @@ src/
   elements/        one folder per type: model + render + inspector + serialize + toAIContext + defaults
   views/           CanvasView, TimelineView, ShotListView, PresentView, CallSheetView
   ai/              board serializer, prompts, tool schemas (zod), agent runner, validators, proposals
-  data/            repository interfaces + Supabase adapter (+ in-memory adapter for tests)
+  data/            ProjectRepository interface, IndexedDB + in-memory adapters, DirtyTracker, Autosaver
+  state/           client wiring: Zustand doc store (StateHost), workspace singleton (bus, repo, autosave)
   integrations/    oEmbed/unfurl, export/pdf, lighting (interface + no-op only)
   app/             Next.js routes and UI shell
 packages/mcp/      MCP server (phase 7)
 supabase/          migrations, seed
 ```
+
+### How state flows
+
+`UI / AI / MCP → Command {type, payload} → CommandBus.dispatch` → zod-validate all → one Immer `produceWithPatches`
+(atomic) → StateHost (Zustand) → History (patch pairs; `mergeKey` coalesces drags/typing) → ChangeEvent → Autosaver
+(dirty ids from patch paths → debounced `saveChanges`). Commands are data, so AI proposals and the MCP server reuse them.
+Ids are created by factories before dispatch (never inside `apply`), so proposals can reference new records.
 
 ### Hard rules
 
@@ -90,13 +98,13 @@ status, done, priority, lighting_setup_id null, source_element_ids), `script_ver
 
 ```bash
 npm install
-npx supabase start          # local Postgres/Storage/Auth (needs Docker)
-npm run db:reset            # migrations + seed demo project
-npm run dev                 # http://localhost:3000
+npm run dev                 # http://localhost:3000 (data lives in this browser's IndexedDB)
 npm run test                # vitest
 npm run test:e2e            # playwright
-npm run lint && npm run typecheck
+npm run lint && npm run typecheck && npm run build
 ```
+
+Next.js 16 note: read `node_modules/next/dist/docs/` before using unfamiliar APIs (see AGENTS.md). `cacheComponents` and the React Compiler are on; route params are promises (`use(params)` in client screens).
 
 ## Env (`.env.local`, never committed)
 
@@ -110,8 +118,8 @@ ANTHROPIC_MODEL=claude-sonnet-5-5
 
 ## Phase checklist
 
-- [ ] **0. Plan** — CLAUDE.md, docs/PLAN.md, questions answered
-- [ ] **1. Foundation** — repo, lint/format, Supabase local, auth (owner only), domain core, CommandBus + undo/redo, ElementRegistry · done: unit tests for commands/undo
+- [x] **0. Plan** — CLAUDE.md, docs/PLAN.md, questions answered (storage: local IndexedDB first)
+- [x] **1. Foundation** — repo, lint/format, domain core, CommandBus + undo/redo, ElementRegistry, IndexedDB repository + autosave · done: unit tests for commands/undo · deferred: Supabase + owner auth `TODO(phase-supabase)`
 - [ ] **2. Canvas engine** — camera, pan/zoom, culling, selection, drag, marquee, snapping, connectors, note/heading/image/column/section, autosave · done: 300+ element seed pans/zooms smoothly, undo for everything
 - [ ] **3. Rich elements & navigation** — link/YouTube cards, nested boards + fly-in, documents, comments, minimap, outline, cmd-K, templates, demo seed
 - [ ] **4. Production layer & views** — scenes/shots, shot cards, Shot List (+ on-set mode), Timeline + animatic, script versions + diff · done: two-way sync
