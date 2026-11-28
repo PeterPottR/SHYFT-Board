@@ -18,6 +18,10 @@ create index if not exists board_records_project_idx on public.board_records (ow
 
 alter table public.board_records enable row level security;
 
+-- The Data API does not expose new tables automatically: grant only what signed-in users need (never anon).
+revoke all on public.board_records from anon;
+grant select, insert, update, delete on public.board_records to authenticated;
+
 drop policy if exists "owner reads"   on public.board_records;
 drop policy if exists "owner inserts" on public.board_records;
 drop policy if exists "owner updates" on public.board_records;
