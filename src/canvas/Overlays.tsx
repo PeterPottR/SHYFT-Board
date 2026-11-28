@@ -27,7 +27,7 @@ export function SelectionOverlay() {
   const pad = 6 * s;
 
   return (
-    <div className="pointer-events-none absolute left-0 top-0" style={{ zIndex: 200000 }}>
+    <div className="pointer-events-none absolute left-0 top-0" style={{ zIndex: 5e7 }}>
       {rects.length > 1 && (
         <div
           className="anim-fade absolute rounded-[8px] border border-dashed border-accent/70"
@@ -51,7 +51,7 @@ export function Guides() {
   const zoom = useZoom();
   if (!guides.length) return null;
   return (
-    <svg className="pointer-events-none absolute left-0 top-0 overflow-visible" width="1" height="1" style={{ zIndex: 200001 }}>
+    <svg className="pointer-events-none absolute left-0 top-0 overflow-visible" width="1" height="1" style={{ zIndex: 5e7 + 1 }}>
       {guides.map((g, i) =>
         g.axis === "x" ? (
           <line key={i} x1={g.at} x2={g.at} y1={g.from - 20} y2={g.to + 20} stroke="var(--accent)" strokeWidth={1 / zoom} />

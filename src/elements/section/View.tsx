@@ -11,8 +11,9 @@ export function SectionView({ element, editing, lod }: ElementRenderProps) {
   return (
     <div className="h-full rounded-[12px] border" style={{ borderColor: `${tint}55`, background: `${tint}0d` }}>
       <div
-        className="flex items-center rounded-t-[11px] px-5 font-semibold uppercase tracking-[0.12em] text-bg"
-        style={{ height: SECTION_HEADER, background: tint, fontSize: lod === "low" ? 28 : 15 }}
+        data-title-region
+        className="flex items-center rounded-t-[11px] px-5 font-semibold uppercase tracking-[0.16em] text-bg"
+        style={{ height: SECTION_HEADER, background: tint, fontSize: lod === "low" ? 28 : 12 }}
       >
         {editing ? (
           <EditableText elementId={element.id} field="title" value={title} multiline={false} className="text-bg" />

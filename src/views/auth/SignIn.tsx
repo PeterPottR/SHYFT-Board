@@ -19,7 +19,7 @@ export function SignIn() {
   }
 
   const field =
-    "mt-2 block w-full border-b border-border-strong bg-transparent pb-2 text-base outline-none transition-colors placeholder:text-fg-faint focus:border-accent";
+    "mt-2 block w-full border-b border-fg-faint bg-transparent pb-2 text-base outline-none transition-colors placeholder:text-fg-faint focus:border-accent";
 
   return (
     <main className="grid min-h-dvh place-items-center px-6">

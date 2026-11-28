@@ -15,7 +15,8 @@ type Mode =
   | { kind: "drag"; ids: string[]; all: Set<string>; startWorld: Point; startBox: Rect; snap: Rect[] }
   | { kind: "marquee"; start: Point; additive: boolean; base: readonly string[] }
   | { kind: "resize"; id: string; start: Rect; startWorld: Point; aspect: number | null }
-  | { kind: "connect"; fromId: string };
+  | { kind: "connect"; fromId: string }
+  | { kind: "pinch"; mid: Point; dist: number };
 
 const DRAG_THRESHOLD = 3;
 const SNAP_PX = 6;
@@ -26,6 +27,8 @@ const SNAP_PX = 6;
  */
 export class InputController {
   private mode: Mode = { kind: "idle" };
+  /** Active touch points (screen-local), for one-finger pan and two-finger pinch. */
+  private readonly touches = new Map<number, Point>();
   private space = false;
   private readonly cleanup: (() => void)[] = [];
 
@@ -46,7 +49,10 @@ export class InputController {
     on("pointerdown", (e) => this.down(e));
     on("pointermove", (e) => this.move(e));
     on("pointerup", (e) => this.up(e));
-    on("pointercancel", () => this.cancel());
+    on("pointercancel", (e) => {
+      this.touches.delete(e.pointerId);
+      this.cancel(false);
+    });
     on("dblclick", (e) => this.dblclick(e));
     on("wheel", (e) => this.wheel(e), { passive: false });
     on("dragover", (e) => e.preventDefault());
@@ -94,7 +100,19 @@ export class InputController {
 
   private down(e: PointerEvent): void {
     if (e.button === 2) return;
+    if (e.pointerType === "touch") {
+      this.touches.set(e.pointerId, this.local(e));
+      if (this.touches.size === 2) {
+        // Second finger: whatever the first one started becomes a pinch (zoom + pan around the midpoint).
+        this.cancel(false);
+        this.el.setPointerCapture(e.pointerId);
+        this.mode = { kind: "pinch", ...this.pinchState() };
+        return;
+      }
+    }
     const target = e.target as Element;
+    // Controls inside a card (checklist boxes…) handle their own clicks; the canvas must not capture them.
+    if (target.closest("[data-interactive]")) return;
     const editing = selection.get().editingId;
     if (editing && target.closest(`[data-el-id="${editing}"]`)) return; // let the text field handle it
     if (editing) selection.edit(null);
@@ -147,12 +165,26 @@ export class InputController {
     }
 
     if (!e.shiftKey) selection.clear();
+    if (e.pointerType === "touch") {
+      this.mode = { kind: "pan", last: this.local(e) }; // a finger on empty canvas pans; marquee is mouse-only
+      return;
+    }
     this.mode = { kind: "marquee", start: this.local(e), additive: e.shiftKey, base: selection.get().ids };
   }
 
   private move(e: PointerEvent): void {
+    if (this.touches.has(e.pointerId)) this.touches.set(e.pointerId, this.local(e));
     const m = this.mode;
     switch (m.kind) {
+      case "pinch": {
+        if (this.touches.size < 2) return;
+        const { mid, dist } = this.pinchState();
+        this.rt.camera.panBy(mid.x - m.mid.x, mid.y - m.mid.y);
+        if (m.dist > 0 && dist > 0) this.rt.camera.zoomAt(mid, dist / m.dist);
+        m.mid = mid;
+        m.dist = dist;
+        return;
+      }
       case "pan": {
         const p = this.local(e);
         this.rt.camera.panBy(p.x - m.last.x, p.y - m.last.y);
@@ -274,7 +306,13 @@ export class InputController {
     useInteraction.setState({ drag: { ids: m.all, dx, dy }, guides, dropTarget, shift });
   }
 
+  private pinchState(): { mid: Point; dist: number } {
+    const [a, b] = [...this.touches.values()];
+    return { mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, dist: Math.hypot(a.x - b.x, a.y - b.y) };
+  }
+
   private up(e: PointerEvent): void {
+    this.touches.delete(e.pointerId);
     const m = this.mode;
     this.mode = { kind: "idle" };
     if (this.el.hasPointerCapture(e.pointerId)) this.el.releasePointerCapture(e.pointerId);
@@ -307,14 +345,19 @@ export class InputController {
     }
   }
 
-  private cancel(): void {
+  private cancel(clearTouches = true): void {
     this.mode = { kind: "idle" };
+    if (clearTouches) this.touches.clear();
     resetInteraction();
   }
 
   private dblclick(e: MouseEvent): void {
-    const id = this.elementIdAt(e.target);
+    // Pointer capture retargets the dblclick to the viewport, so hit-test the real element under the cursor.
+    const hit = document.elementFromPoint(e.clientX, e.clientY);
+    let id = this.elementIdAt(hit);
     const state = getWorkspace().bus.state;
+    // Containers (columns, sections) edit only from their title bar; double-clicking their body adds a note inside.
+    if (id && lookup(state.elements[id].type)?.capabilities.containsChildren && !hit?.closest("[data-title-region]")) id = null;
     if (id) {
       if (lookup(state.elements[id].type)?.capabilities.editableText && !state.elements[id].locked) selection.edit(id);
       return;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useZoomAbove } from "@/canvas/runtime";
 import { getWorkspace } from "@/state/workspace";
 import type { ElementRenderProps } from "../registry";
 import type { ImageContent } from "./model";
@@ -8,7 +9,9 @@ import type { ImageContent } from "./model";
 /** Progressive image: average colour → thumbnail → full resolution only when shown large. */
 export function ImageView({ element, lod }: ElementRenderProps) {
   const c = element.content as ImageContent;
-  const wantFull = lod === "high" && element.w > 360;
+  // Load the original once the card shows more device pixels than the 480px thumbnail has.
+  const dpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
+  const wantFull = useZoomAbove(480 / (element.w * dpr)) && lod !== "low";
   const thumb = useAssetUrl(c.thumbId ?? c.assetId);
   const full = useAssetUrl(wantFull ? c.assetId : null);
   return (

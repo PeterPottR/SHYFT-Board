@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bodoni_Moda, Jost } from "next/font/google";
 import "./globals.css";
 
@@ -15,6 +15,8 @@ export const metadata: Metadata = {
   title: "SHYFT Board",
   description: "AI-native pre-production canvas for filmmakers",
 };
+
+export const viewport: Viewport = { themeColor: "#0d0b0b" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

@@ -99,6 +99,13 @@ export function useLod(): Lod {
   return useSyncExternalStore((l) => camera.subscribe(l), get, get);
 }
 
+/** True while zoom is above `min`; re-renders only when that flips, so it is cheap per card. */
+export function useZoomAbove(min: number): boolean {
+  const { camera } = useCanvas();
+  const get = () => camera.value.zoom > min;
+  return useSyncExternalStore((l) => camera.subscribe(l), get, get);
+}
+
 /** Raw zoom, for chrome that must scale every frame (handles, zoom %). */
 export function useZoom(): number {
   const { camera } = useCanvas();

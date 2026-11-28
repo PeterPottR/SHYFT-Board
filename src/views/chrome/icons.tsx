@@ -1,6 +1,7 @@
 /** Small stroke icon set for chrome (no icon-library dependency). */
 const paths: Record<string, string> = {
   note: "M5 4h14v12l-4 4H5zM15 20v-4h4M8 9h8M8 13h5",
+  checklist: "M4 7l2 2 3.5-3.5M4 15l2 2 3.5-3.5M13 8h7M13 16h7",
   heading: "M6 5v14M18 5v14M6 12h12",
   image: "M4 5h16v14H4zM4 15l4-4 5 5 3-3 4 4M15 9.5a1.5 1.5 0 100-.01",
   column: "M5 4h6v16H5zM13 4h6v10h-6z",
@@ -23,7 +24,8 @@ const paths: Record<string, string> = {
   tidy: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   dashed: "M4 12h3M10 12h4M17 12h3",
   solid: "M4 12h16",
-  front: "M8 8h12v12H8zM4 4h12v3M4 4v12h3",
+  back: "M4 4h11v10H4zM9 14v6h11V9h-5M15 17l3 3 3-3",
+  front: "M9 10h11v10H9zM4 14V4h10M14 7l-3-3 3-3",
 };
 
 export function Icon({ name, size = 18 }: { name: keyof typeof paths | string; size?: number }) {

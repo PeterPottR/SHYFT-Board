@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { newProjectRecords } from "@/core/board/factory";
 import { createProject } from "@/core/commands";
 import { systemClock } from "@/core/ids";
@@ -11,6 +11,7 @@ import type { ProjectSummary } from "@/data/repository";
 import { localOnlyProjects, uploadLocalProjects } from "@/data/cloud/upload-local";
 import { getWorkspace } from "@/state/workspace";
 import { signOut, useSession } from "./auth/AuthGate";
+import { Icon } from "./chrome/icons";
 import { Wordmark } from "./chrome/Wordmark";
 
 const HEADLINE = "on one canvas";
@@ -47,6 +48,11 @@ export function ProjectList() {
       unsubscribe?.();
     };
   }, []);
+
+  async function remove(id: string) {
+    await getWorkspace().repo.deleteProject(id);
+    setProjects((list) => list?.filter((p) => p.id !== id) ?? null);
+  }
 
   async function upload() {
     const { cloud, repo } = getWorkspace();
@@ -105,15 +111,32 @@ export function ProjectList() {
           >
             Plan the shoot,
           </span>
-          <span className="block font-display text-[clamp(44px,8vw,104px)] font-bold uppercase tracking-[-0.02em]" aria-label={HEADLINE}>
-            {[...HEADLINE].map((ch, i) => (
-              <span key={i} className="anim-letter" aria-hidden style={{ ["--i" as string]: i, ["--d" as string]: "260ms" }}>
-                {ch === " " ? " " : ch}
-              </span>
-            ))}
+          <span
+            className="block font-display text-[clamp(44px,8vw,104px)] font-bold uppercase tracking-[-0.02em]"
+            aria-label={HEADLINE}
+          >
+            {HEADLINE.split(" ").map((word, w, words) => {
+              const offset = words.slice(0, w).join(" ").length + (w ? 1 : 0);
+              // Letters animate one by one, but a word never breaks across lines.
+              return (
+                <Fragment key={w}>
+                  {w > 0 && " "}
+                  <span className="inline-block whitespace-nowrap" aria-hidden>
+                    {[...word].map((ch, i) => (
+                      <span key={i} className="anim-letter" style={{ ["--i" as string]: offset + i, ["--d" as string]: "260ms" }}>
+                        {ch}
+                      </span>
+                    ))}
+                  </span>
+                </Fragment>
+              );
+            })}
           </span>
         </h1>
-        <p className="anim-rise mt-6 max-w-[52ch] text-[15px] leading-relaxed text-fg-muted" style={{ ["--d" as string]: "520ms" }}>
+        <p
+          className="anim-rise mt-6 max-w-[52ch] text-[15px] leading-relaxed text-fg-muted"
+          style={{ ["--d" as string]: "520ms" }}
+        >
           References, notes, shot lists and scenes on an infinite board.{" "}
           {session ? "Synced live across your devices." : "Stored in this browser."}
         </p>
@@ -131,9 +154,9 @@ export function ProjectList() {
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Product Launch Film"
+              placeholder="e.g. Launch film"
               aria-label="New project title"
-              className="mt-2 block w-full border-b border-border-strong bg-transparent pb-2 text-lg outline-none transition-colors placeholder:text-fg-faint focus:border-accent"
+              className="mt-2 block w-full border-b border-fg-faint bg-transparent pb-2 text-lg outline-none transition-colors placeholder:text-fg-faint focus:border-accent"
             />
           </label>
           <button
@@ -145,7 +168,10 @@ export function ProjectList() {
         </form>
 
         <section className="mt-20">
-          <div className="anim-fade flex items-baseline justify-between border-b border-border pb-3" style={{ ["--d" as string]: "700ms" }}>
+          <div
+            className="anim-fade flex items-baseline justify-between border-b border-border pb-3"
+            style={{ ["--d" as string]: "700ms" }}
+          >
             <h2 className="label-caps text-fg-muted">Projects</h2>
             <span className="text-xs tabular-nums text-fg-faint">{projects ? String(projects.length).padStart(2, "0") : ""}</span>
           </div>
@@ -172,26 +198,82 @@ export function ProjectList() {
               </li>
             )}
             {projects?.map((p, i) => (
-              <li key={p.id} className="anim-rise-sm" style={{ ["--i" as string]: Math.min(i, 12), ["--d" as string]: "760ms" }}>
+              <li
+                key={p.id}
+                className="anim-rise-sm group/row relative"
+                style={{ ["--i" as string]: Math.min(i, 12), ["--d" as string]: "760ms" }}
+              >
                 <Link
                   href={`/p/${p.id}`}
-                  className="row-sweep group grid grid-cols-[3rem_1fr_auto] items-baseline gap-4 border-b border-border py-5 outline-none"
+                  className="row-sweep group grid grid-cols-[1fr_auto] items-baseline gap-4 border-b border-border py-5 pr-12 outline-none"
                 >
-                  <span className="text-xs tabular-nums text-fg-faint transition-colors duration-300 group-hover:text-accent">
-                    {String(i + 1).padStart(2, "0")}
+                  <span className="min-w-0 transition-transform duration-500 ease-cine group-hover:translate-x-1">
+                    <span className="block truncate text-xl font-medium tracking-tight">{p.title}</span>
+                    {p.client && <span className="mt-1 block truncate text-sm text-fg-muted">{p.client}</span>}
                   </span>
-                  <span className="truncate text-xl font-medium tracking-tight transition-transform duration-500 ease-cine group-hover:translate-x-1">
-                    {p.title}
-                  </span>
-                  <span className="label-caps text-fg-faint">
-                    {p.type} · {p.status}
+                  <span className="label-caps whitespace-nowrap text-fg-faint">
+                    {p.status} · <time dateTime={p.updatedAt}>{formatEdited(p.updatedAt)}</time>
                   </span>
                 </Link>
+                <DeleteProject title={p.title} onDelete={() => remove(p.id)} />
               </li>
             ))}
           </ul>
         </section>
       </main>
+    </div>
+  );
+}
+
+const dateFmt = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
+const timeFmt = new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit", hour12: false });
+
+/** "14:05" today, "Nov 28" otherwise. */
+function formatEdited(iso: string): string {
+  const d = new Date(iso);
+  return d.toDateString() === new Date().toDateString() ? timeFmt.format(d) : dateFmt.format(d);
+}
+
+/** Trash button on the row; asks inline before deleting (no modal). */
+function DeleteProject({ title, onDelete }: { title: string; onDelete: () => Promise<void> }) {
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!confirm) {
+    return (
+      <button
+        onClick={() => setConfirm(true)}
+        aria-label={`Delete project ${title}`}
+        title="Delete project"
+        className="absolute right-0 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-[4px] text-fg-faint opacity-0 transition-[opacity,color,background-color] duration-200 hover:bg-bg-elev-2 hover:text-danger focus-visible:opacity-100 group-hover/row:opacity-100 max-sm:opacity-100"
+      >
+        <Icon name="trash" size={16} />
+      </button>
+    );
+  }
+  return (
+    <div
+      className="anim-fade absolute inset-y-0 right-0 flex items-center gap-2 bg-bg pl-4"
+      onKeyDown={(e) => e.key === "Escape" && setConfirm(false)}
+    >
+      <span className="hidden text-sm text-fg-muted sm:inline">Delete this project?</span>
+      <button
+        autoFocus
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          void onDelete().catch((err: unknown) => {
+            console.error(err);
+            setBusy(false);
+            setConfirm(false);
+          });
+        }}
+        className="label-caps rounded-[var(--radius)] bg-brand px-3 py-2 text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+      >
+        Delete
+      </button>
+      <button onClick={() => setConfirm(false)} className="label-caps px-2 py-2 text-fg-muted hover:text-fg">
+        Cancel
+      </button>
     </div>
   );
 }

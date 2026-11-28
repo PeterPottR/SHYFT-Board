@@ -11,6 +11,7 @@ import {
   deleteElements,
   duplicate,
   importImages,
+  sendToBack,
   moveCommit,
   pasteSerialized,
   serializeSelection,
@@ -32,7 +33,7 @@ export function zoomToFit(rt: CanvasRuntime, ids?: readonly string[]) {
     ? ids.map((id) => state.elements[id]).filter(Boolean)
     : [...rt.index.ids()].map((id) => state.elements[id]);
   const box = union(list);
-  if (box) void rt.camera.flyToRect(box, { maxZoom: ids?.length ? 2 : 1 });
+  if (box) void rt.camera.flyToRect(box, { maxZoom: ids?.length ? 2 : 1, padding: 112 }); // clear of the bottom toolbar
 }
 
 export function openImagePicker(rt: CanvasRuntime) {
@@ -58,7 +59,11 @@ export function useCanvasKeyboard(rt: CanvasRuntime | null, input: InputControll
       if (isTypingTarget(e.target)) return;
       const sel = selection.get();
       // A card is entering edit mode but its text field has not focused yet: never treat typing as shortcuts.
-      if (sel.editingId) return;
+      // Escape still leaves edit mode, so a card whose editor never mounted cannot trap the keyboard.
+      if (sel.editingId) {
+        if (e.key === "Escape") selection.edit(null);
+        return;
+      }
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
 
@@ -76,7 +81,7 @@ export function useCanvasKeyboard(rt: CanvasRuntime | null, input: InputControll
       }
       if (e.key === "Enter" && sel.ids.length === 1) {
         const el = getWorkspace().bus.state.elements[sel.ids[0]];
-        if (el && elementRegistry.find(el.type)?.handler.capabilities.editableText) {
+        if (el && !el.locked && elementRegistry.find(el.type)?.handler.capabilities.editableText) {
           e.preventDefault();
           selection.edit(el.id);
         }
@@ -105,6 +110,7 @@ export function useCanvasKeyboard(rt: CanvasRuntime | null, input: InputControll
         return;
       }
       if (mod && key === "]") return sel.ids.length ? bringToFront(rt, sel.ids) : undefined;
+      if (mod && key === "[") return sel.ids.length ? sendToBack(rt, sel.ids) : undefined;
       if (mod && key === "0") {
         e.preventDefault();
         const c = viewCenter(rt);

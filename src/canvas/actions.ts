@@ -102,20 +102,26 @@ export function createElementAt(
     now: systemClock(),
   });
   commit(`Add ${handler.label.toLowerCase()}`, (d) => place(d, rt, el, at));
-  if (handler.capabilities.editableText && type !== "column") selection.edit(el.id);
+  if (handler.capabilities.editableText) selection.edit(el.id);
   else selection.select([el.id]);
   return el.id;
 }
 
-export function deleteElements(ids: readonly string[]): void {
+/** Deletes unlocked elements (locked ones are skipped everywhere: toolbar, ⌫, ⌘X). Children of a deleted container stay on the board, detached. */
+export function deleteElements(requested: readonly string[]): void {
+  const state = getWorkspace().bus.state;
+  const ids = requested.filter((id) => state.elements[id] && !state.elements[id].locked);
   if (!ids.length) return;
   commit(ids.length === 1 ? "Delete element" : `Delete ${ids.length} elements`, (d) => {
     const stacks = new Set<string>();
+    const gone = new Set(ids);
     for (const id of ids) {
       const parent = d.elements[id]?.parentId;
       if (parent) stacks.add(parent);
       delete d.elements[id];
     }
+    for (const el of Object.values(d.elements)) if (el.parentId && gone.has(el.parentId)) el.parentId = null;
+    for (const c of Object.values(d.connectors)) if (gone.has(c.fromId) || gone.has(c.toId)) delete d.connectors[c.id];
     relayoutStacks(
       d,
       lookup,
@@ -139,7 +145,9 @@ export function duplicate(rt: CanvasRuntime, ids: readonly string[], offset: Poi
   const all = withDescendants(state, ids);
   const map = new Map([...all].map((id) => [id, newId("element")]));
   const now = systemClock();
+  // New copies stack directly above everything, keeping their relative order (z stays small: no doubling).
   const z0 = maxZ(state, rt.boardId) + 1;
+  const rank = new Map([...all].sort((a, b) => state.elements[a].z - state.elements[b].z).map((id, i) => [id, i]));
   commit(ids.length === 1 ? "Duplicate element" : `Duplicate ${ids.length} elements`, (d) => {
     for (const id of all) {
       const src = state.elements[id];
@@ -156,7 +164,7 @@ export function duplicate(rt: CanvasRuntime, ids: readonly string[], offset: Poi
         id: map.get(id)!,
         x: src.x + offset.x,
         y: src.y + offset.y,
-        z: src.z + z0,
+        z: z0 + rank.get(id)!,
         parentId: src.parentId ? (map.get(src.parentId) ?? src.parentId) : null,
         content,
         createdBy: "user",
@@ -191,14 +199,18 @@ export function moveCommit(input: Parameters<typeof applyMove>[2], label = "Move
   commit(input.ids.length > 1 ? `${label} ${input.ids.length} elements` : label, (d) => applyMove(d, lookup, input));
 }
 
-export function resizeCommit(id: string, rect: Rect): void {
-  commit("Resize", (d) => {
-    const e = d.elements[id];
-    if (!e) return;
-    Object.assign(e, { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.w), h: Math.round(rect.h) });
-    if (e.parentId) relayoutStacks(d, lookup, [e.parentId]);
-    if (lookup(e.type)?.capabilities.childLayout === "stack") relayoutStacks(d, lookup, [e.id]);
-  });
+export function resizeCommit(id: string, rect: Rect, mergeKey?: string): void {
+  commit(
+    "Resize",
+    (d) => {
+      const e = d.elements[id];
+      if (!e) return;
+      Object.assign(e, { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.w), h: Math.round(rect.h) });
+      if (e.parentId) relayoutStacks(d, lookup, [e.parentId]);
+      if (lookup(e.type)?.capabilities.childLayout === "stack") relayoutStacks(d, lookup, [e.id]);
+    },
+    mergeKey,
+  );
 }
 
 export function setColor(ids: readonly string[], color: ColorTag): void {
@@ -224,6 +236,15 @@ export function bringToFront(rt: CanvasRuntime, ids: readonly string[]): void {
   });
 }
 
+export function sendToBack(rt: CanvasRuntime, ids: readonly string[]): void {
+  const { bus } = getWorkspace();
+  let z = Object.values(bus.state.elements).reduce((m, e) => (e.boardId === rt.boardId ? Math.min(m, e.z) : m), 0);
+  commit("Send to back", (d) => {
+    for (const id of [...ids].reverse())
+      if (d.elements[id] && lookup(d.elements[id].type)?.capabilities.childLayout !== "free") d.elements[id].z = --z;
+  });
+}
+
 export type ArrangeKind = Align | "distribute-x" | "distribute-y" | "tidy";
 
 export function arrange(ids: readonly string[], kind: ArrangeKind): void {
@@ -244,8 +265,8 @@ export function arrange(ids: readonly string[], kind: ArrangeKind): void {
   commit(kind === "tidy" ? "Tidy up" : kind.startsWith("distribute") ? "Distribute" : "Align", (d) => {
     for (const m of moves) {
       const e = d.elements[m.id];
-      const dx = m.x - e.x;
-      const dy = m.y - e.y;
+      const dx = Math.round(m.x - e.x); // align/distribute can land on fractions; keep the grid integral
+      const dy = Math.round(m.y - e.y);
       if (dx || dy) applyMove(d, lookup, { ids: [m.id], dx, dy, dropTarget: null });
     }
   });

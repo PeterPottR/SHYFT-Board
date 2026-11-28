@@ -10,7 +10,8 @@ const CHUNK = 500;
 type AnyRecord = { id: string; projectId?: string | null };
 type Row = RemoteRow & { project_id: string | null };
 
-const chunks = <T>(xs: readonly T[]) => Array.from({ length: Math.ceil(xs.length / CHUNK) }, (_, i) => xs.slice(i * CHUNK, (i + 1) * CHUNK));
+const chunks = <T>(xs: readonly T[]) =>
+  Array.from({ length: Math.ceil(xs.length / CHUNK) }, (_, i) => xs.slice(i * CHUNK, (i + 1) * CHUNK));
 
 /**
  * Cloud storage in one RLS-protected table (`supabase/migrations/001_board_sync.sql`).
@@ -26,7 +27,11 @@ export class SupabaseRepository implements ProjectRepository {
   ) {}
 
   async listProjects(): Promise<ProjectSummary[]> {
-    const { data, error } = await this.db.from(TABLE).select("collection,id,data,deleted").eq("collection", "projects").eq("deleted", false);
+    const { data, error } = await this.db
+      .from(TABLE)
+      .select("collection,id,data,deleted")
+      .eq("collection", "projects")
+      .eq("deleted", false);
     if (error) throw error;
     const snap = emptyDocState();
     applyRemoteRows(snap, data as RemoteRow[]);
@@ -36,10 +41,7 @@ export class SupabaseRepository implements ProjectRepository {
   }
 
   async loadProject(projectId: string): Promise<ProjectSnapshot | null> {
-    const [own, global] = await Promise.all([
-      this.selectAll(projectId),
-      this.selectAll(null),
-    ]);
+    const [own, global] = await Promise.all([this.selectAll(projectId), this.selectAll(null)]);
     const snap = emptyDocState();
     applyRemoteRows(snap, [...own, ...global]);
     return snap.projects[projectId] ? snap : null;
@@ -61,7 +63,10 @@ export class SupabaseRepository implements ProjectRepository {
       }
     }
     for (const batch of chunks(upserts)) {
-      const { error } = await this.db.from(TABLE).upsert(batch.map((r) => ({ ...r, updated_at: now })), { onConflict: "collection,id" });
+      const { error } = await this.db.from(TABLE).upsert(
+        batch.map((r) => ({ ...r, updated_at: now })),
+        { onConflict: "collection,id" },
+      );
       if (error) throw error;
     }
     for (const c of COLLECTIONS as readonly Collection[]) {
@@ -118,8 +123,12 @@ export class SupabaseRepository implements ProjectRepository {
     const out: RemoteRow[] = [];
     for (let from = 0; ; from += PAGE) {
       const base = this.db.from(TABLE).select("collection,id,data,deleted").eq("deleted", false);
-      const scoped = projectId === null ? base.eq("collection", "gearProfiles").is("project_id", null) : base.eq("project_id", projectId);
-      const { data, error } = await scoped.order("collection").order("id").range(from, from + PAGE - 1);
+      const scoped =
+        projectId === null ? base.eq("collection", "gearProfiles").is("project_id", null) : base.eq("project_id", projectId);
+      const { data, error } = await scoped
+        .order("collection")
+        .order("id")
+        .range(from, from + PAGE - 1);
       if (error) throw error;
       out.push(...(data as RemoteRow[]));
       if (data.length < PAGE) return out;

@@ -1,3 +1,5 @@
+import { ChecklistElement } from "./checklist/model";
+import { ChecklistView } from "./checklist/View";
 import { ColumnElement } from "./column/model";
 import { ColumnView } from "./column/View";
 import { HeadingElement } from "./heading/model";
@@ -17,6 +19,12 @@ export function registerElements() {
   registered = true;
   return elementRegistry
     .register(new NoteElement(), { Render: NoteView, card: true, shortcut: "n", toolbar: { order: 1, icon: "note" } })
+    .register(new ChecklistElement(), {
+      Render: ChecklistView,
+      card: true,
+      shortcut: "t",
+      toolbar: { order: 1.5, icon: "checklist" },
+    })
     .register(new HeadingElement(), { Render: HeadingView, card: false, shortcut: "h", toolbar: { order: 2, icon: "heading" } })
     .register(new ImageElement(), { Render: ImageView, card: true, shortcut: "i", toolbar: { order: 3, icon: "image" } })
     .register(new ColumnElement(), { Render: ColumnView, card: false, shortcut: "c", toolbar: { order: 4, icon: "column" } })

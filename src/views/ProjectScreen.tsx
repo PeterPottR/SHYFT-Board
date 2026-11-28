@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
+import { cloudEnabled } from "@/data/cloud/client";
 import { useLiveProject } from "@/state/useLiveProject";
 import { getWorkspace, useDoc } from "@/state/workspace";
 import { CanvasView } from "@/canvas/CanvasView";
 import { seedPerfBoard } from "@/seed/perf";
-import { ElementToolbar, SelectionToolbar, ZoomControls } from "./chrome/CanvasChrome";
+import { ElementToolbar, EmptyBoardHint, SelectionToolbar, ZoomControls } from "./chrome/CanvasChrome";
 import { SaveIndicator } from "./chrome/SaveIndicator";
+import { ProjectStatusSelect, ProjectTitle } from "./chrome/ProjectMeta";
 import { Wordmark } from "./chrome/Wordmark";
 import { useGlobalShortcuts } from "./chrome/useGlobalShortcuts";
 
@@ -42,7 +44,10 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
     };
   }, [projectId]);
 
-  if (load === "missing") return <Message text="Project not found in this browser." />;
+  if (load === "missing")
+    return (
+      <Message text={cloudEnabled ? "This project does not exist (or was deleted)." : "Project not found in this browser."} />
+    );
   if (load === "error") return <Message text="Could not open the local database." />;
 
   return (
@@ -50,9 +55,14 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
       <header className="anim-drop-sm relative z-10 flex h-12 items-center gap-4 border-b border-border bg-bg px-4 text-sm">
         <Wordmark compact />
         <span className="h-4 w-px bg-border-strong" />
-        <span key={project?.title} className="anim-fade truncate font-medium tracking-tight">
-          {project?.title ?? "…"}
-        </span>
+        {project ? (
+          <>
+            <ProjectTitle project={project} />
+            <ProjectStatusSelect project={project} />
+          </>
+        ) : (
+          <span className="text-fg-faint">…</span>
+        )}
         <div className="ml-auto flex items-center gap-4">
           {process.env.NODE_ENV !== "production" && project && (
             <button
@@ -77,6 +87,7 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
             <SelectionToolbar />
             <ElementToolbar />
             <ZoomControls />
+            <EmptyBoardHint boardId={project.rootBoardId} />
           </CanvasView>
         ) : (
           <div className="grid h-full place-items-center">
@@ -90,13 +101,26 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
 
 function Message({ text }: { text: string }) {
   return (
-    <div className="grid h-dvh place-items-center text-sm text-fg-muted">
-      <div className="text-center">
-        <p>{text}</p>
-        <Link href="/" className="label-caps mt-4 inline-block text-accent hover:text-fg">
-          Back to projects
+    <div className="min-h-dvh">
+      <header className="flex h-12 items-center border-b border-border px-4">
+        <Wordmark compact />
+      </header>
+      <main className="mx-auto max-w-3xl px-6 pt-24 sm:px-10">
+        <p className="eyebrow anim-rise">Not found</p>
+        <p
+          className="anim-rise mt-6 font-serif text-[clamp(30px,4vw,48px)] italic leading-tight"
+          style={{ ["--d" as string]: "80ms" }}
+        >
+          {text}
+        </p>
+        <Link
+          href="/"
+          className="anim-rise label-caps mt-10 inline-block text-accent transition-colors hover:text-fg"
+          style={{ ["--d" as string]: "160ms" }}
+        >
+          ← Back to projects
         </Link>
-      </div>
+      </main>
     </div>
   );
 }

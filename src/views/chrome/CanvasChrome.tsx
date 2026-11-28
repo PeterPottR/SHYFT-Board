@@ -3,6 +3,7 @@
 import {
   arrange,
   bringToFront,
+  sendToBack,
   createElementAt,
   deleteConnectors,
   deleteElements,
@@ -18,7 +19,8 @@ import { useSelection } from "@/canvas/stores";
 import type { ColorTag } from "@/core/board/records";
 import { TAG_COLORS } from "@/elements/shared/colors";
 import { elementRegistry } from "@/elements/registry";
-import { useDoc } from "@/state/workspace";
+import { elementCommands } from "@/core/commands";
+import { getWorkspace, useDoc } from "@/state/workspace";
 import { Icon } from "./icons";
 import { UndoRedo } from "./UndoRedo";
 
@@ -50,13 +52,13 @@ export function ElementToolbar() {
               ? openImagePicker(rt)
               : createElementAt(rt, handler.type, viewCenter(rt), { avoidOverlap: true })
           }
-          className="group relative flex w-16 flex-col items-center gap-1 rounded-[4px] px-2 pb-1.5 pt-2 text-fg-muted transition-[color,background-color,transform] duration-200 hover:bg-bg-elev-2 hover:text-fg active:scale-95"
+          className="group relative flex w-16 flex-col items-center max-sm:w-11 gap-1 rounded-[4px] px-2 pb-1.5 pt-2 text-fg-muted transition-[color,background-color,transform] duration-200 hover:bg-bg-elev-2 hover:text-fg active:scale-95"
         >
           <span className="transition-transform duration-300 ease-cine group-hover:-translate-y-0.5">
             <Icon name={view.toolbar!.icon} size={20} />
           </span>
-          <span className="text-[11px] tracking-wide">{handler.label}</span>
-          <span className="absolute right-1 top-1 text-[9px] font-semibold uppercase text-fg-faint opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+          <span className="text-[11px] tracking-wide max-sm:sr-only">{handler.label}</span>
+          <span className="absolute right-1 top-1 text-[10px] font-semibold uppercase text-fg-faint max-sm:hidden opacity-0 transition-opacity duration-200 group-hover:opacity-100">
             {view.shortcut}
           </span>
           <span className="absolute inset-x-3 bottom-0 h-px origin-center scale-x-0 bg-accent transition-transform duration-300 ease-cine group-hover:scale-x-100" />
@@ -78,7 +80,10 @@ export function ZoomControls() {
     void rt.camera.flyTo({ zoom: target, x: w / 2 - (w / 2 - c.x) * k, y: h / 2 - (h / 2 - c.y) * k }, 220);
   };
   return (
-    <div className="anim-rise absolute bottom-4 left-4 flex items-center gap-2" style={{ ["--d" as string]: "220ms" }}>
+    <div
+      className="anim-rise absolute bottom-4 left-4 flex items-center gap-2 max-sm:bottom-[5.25rem]"
+      style={{ ["--d" as string]: "220ms" }}
+    >
       <UndoRedo />
       <div className={`${panel} flex items-center gap-0.5 p-1`}>
         <button className={iconBtn} onClick={() => zoomBy(1 / 1.25)} aria-label="Zoom out" title="Zoom out">
@@ -120,11 +125,25 @@ export function SelectionToolbar() {
   if (connectorIds.size) {
     const cids = [...connectorIds];
     return (
-      <div className={`${panel} anim-drop-sm absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-0.5 p-1`}>
-        <button className={iconBtn} title="Solid" onClick={() => updateConnectorStyle(cids, { style: "solid" })}>
+      <div
+        className={`${panel} anim-drop-sm absolute left-1/2 top-4 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto p-1 [scrollbar-width:none] [&>*]:shrink-0`}
+        role="toolbar"
+        aria-label="Connector"
+      >
+        <button
+          className={iconBtn}
+          title="Solid"
+          aria-label="Solid line"
+          onClick={() => updateConnectorStyle(cids, { style: "solid" })}
+        >
           <Icon name="solid" />
         </button>
-        <button className={iconBtn} title="Dashed" onClick={() => updateConnectorStyle(cids, { style: "dashed" })}>
+        <button
+          className={iconBtn}
+          title="Dashed"
+          aria-label="Dashed line"
+          onClick={() => updateConnectorStyle(cids, { style: "dashed" })}
+        >
           <Icon name="dashed" />
         </button>
         <button className={`${iconBtn} w-auto px-2 text-xs`} onClick={() => updateConnectorStyle(cids, { curved: true })}>
@@ -134,7 +153,7 @@ export function SelectionToolbar() {
           Straight
         </button>
         <Divider />
-        <button className={iconBtn} title="Delete" onClick={() => deleteConnectors(cids)}>
+        <button className={iconBtn} title="Delete" aria-label="Delete connector" onClick={() => deleteConnectors(cids)}>
           <Icon name="trash" />
         </button>
       </div>
@@ -144,12 +163,16 @@ export function SelectionToolbar() {
 
   return (
     <div
-      className={`${panel} anim-drop-sm absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-0.5 p-1`}
+      className={`${panel} anim-drop-sm absolute left-1/2 top-4 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-0.5 overflow-x-auto p-1 [scrollbar-width:none] [&>*]:shrink-0`}
       role="toolbar"
       aria-label="Selection"
     >
+      <HeadingLevel ids={ids} />
       <span className="whitespace-nowrap px-2 text-xs text-fg-faint">
-        <span key={ids.length} className="anim-fade inline-block font-medium tabular-nums text-fg">{ids.length}</span> selected
+        <span key={ids.length} className="anim-fade inline-block font-medium tabular-nums text-fg">
+          {ids.length}
+        </span>{" "}
+        selected
       </span>
       <Divider />
       {COLORS.map((c) => (
@@ -177,16 +200,24 @@ export function SelectionToolbar() {
         </>
       )}
       <Divider />
-      <button className={iconBtn} title="Bring to front (⌘])" onClick={() => bringToFront(rt, ids)}>
+      <button className={iconBtn} title="Bring to front (⌘])" aria-label="Bring to front" onClick={() => bringToFront(rt, ids)}>
         <Icon name="front" size={16} />
       </button>
-      <button className={iconBtn} title="Duplicate (⌘D, or ⌥-drag)" onClick={() => duplicate(rt, ids)}>
+      <button className={iconBtn} title="Send to back (⌘[)" aria-label="Send to back" onClick={() => sendToBack(rt, ids)}>
+        <Icon name="back" size={16} />
+      </button>
+      <button className={iconBtn} title="Duplicate (⌘D, or ⌥-drag)" aria-label="Duplicate" onClick={() => duplicate(rt, ids)}>
         <Icon name="copy" size={16} />
       </button>
-      <button className={iconBtn} title={locked ? "Unlock (⌘L)" : "Lock (⌘L)"} onClick={() => toggleLock(ids)}>
+      <button
+        className={iconBtn}
+        title={locked ? "Unlock (⌘L)" : "Lock (⌘L)"}
+        aria-label={locked ? "Unlock" : "Lock"}
+        onClick={() => toggleLock(ids)}
+      >
         <Icon name={locked ? "unlock" : "lock"} size={16} />
       </button>
-      <button className={iconBtn} title="Delete (⌫)" onClick={() => deleteElements(ids)}>
+      <button className={iconBtn} title="Delete (⌫)" aria-label="Delete" onClick={() => deleteElements(ids)}>
         <Icon name="trash" size={16} />
       </button>
       <button
@@ -202,4 +233,46 @@ export function SelectionToolbar() {
 
 function Divider() {
   return <span className="mx-1 h-5 w-px bg-border" />;
+}
+
+/** Empty board: one quiet line that teaches the first move. Gone as soon as anything is on the board. */
+export function EmptyBoardHint({ boardId }: { boardId: string }) {
+  const empty = useDoc((s) => !Object.values(s.elements).some((e) => e.boardId === boardId));
+  if (!empty) return null;
+  return (
+    <div
+      className="anim-rise pointer-events-none absolute inset-0 grid place-items-center"
+      style={{ ["--d" as string]: "300ms" }}
+    >
+      <p className="text-center">
+        <span className="block font-serif text-[28px] italic text-fg-muted">Start with a note.</span>
+        <span className="label-caps mt-3 block text-fg-faint">Press N, double-click, or drop images</span>
+      </p>
+    </div>
+  );
+}
+
+const contentCommands = elementCommands(() => undefined);
+
+/** H1 / H2 switch, shown when exactly one heading is selected. */
+function HeadingLevel({ ids }: { ids: readonly string[] }) {
+  const heading = useDoc((s) => (ids.length === 1 && s.elements[ids[0]]?.type === "heading" ? s.elements[ids[0]] : null));
+  if (!heading) return null;
+  const level = (heading.content as { level: 1 | 2 }).level;
+  return (
+    <>
+      {([1, 2] as const).map((l) => (
+        <button
+          key={l}
+          aria-pressed={level === l}
+          aria-label={`Heading level ${l}`}
+          onClick={() => getWorkspace().bus.dispatch(contentCommands.updateContent({ id: heading.id, content: { level: l } }))}
+          className={`${iconBtn} label-caps ${level === l ? "bg-bg-elev-2 text-fg" : ""}`}
+        >
+          H{l}
+        </button>
+      ))}
+      <Divider />
+    </>
+  );
 }

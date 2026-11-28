@@ -44,9 +44,10 @@ export const ElementNode = memo(function ElementNode({ id }: { id: string }) {
         width: r.w,
         height: r.h,
         transform: `translate3d(${r.x + dx}px, ${r.y + dy + shift}px, 0)`,
-        zIndex: (isFrame ? 0 : handler.capabilities.containsChildren ? 1000 : 2000) + el.z + (dragging ? 100000 : 0),
+        // Tiers far apart so z (which only grows) can never lift a column above its own cards.
+        zIndex: (isFrame ? 0 : handler.capabilities.containsChildren ? 1e6 : 2e6) + el.z + (dragging ? 1e7 : 0),
         boxShadow: selected
-          ? "0 0 0 2px var(--accent)"
+          ? `0 0 0 2px var(--accent)${view.card ? ", 0 8px 28px oklch(0 0 0 / 0.4)" : ""}`
           : tag && view.card
             ? `0 0 0 1px ${tag}66, 0 8px 28px oklch(0 0 0 / 0.4)`
             : undefined,
@@ -54,8 +55,11 @@ export const ElementNode = memo(function ElementNode({ id }: { id: string }) {
         willChange: dragging ? "transform" : undefined,
       }}
     >
-      {tag && view.card && (
-        <span className="pointer-events-none absolute left-2.5 top-2.5 h-1.5 w-1.5 rounded-full" style={{ background: tag }} />
+      {tag && !isFrame && (
+        <span
+          className="pointer-events-none absolute right-2 top-2 z-10 h-2 w-2 rounded-full ring-2 ring-bg"
+          style={{ background: tag }}
+        />
       )}
       <view.Render element={el} lod={lod} editing={editing} />
       {el.createdBy === "ai" && (

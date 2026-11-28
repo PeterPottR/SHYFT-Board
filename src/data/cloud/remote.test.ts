@@ -39,7 +39,9 @@ describe("remote sync", () => {
     saved.length = 0;
 
     const remote = makeNote(10, 10, "remote");
-    const event = bus.applyRemote((d) => void applyRemoteRows(d, [{ collection: "elements", id: remote.id, data: remote, deleted: false }]));
+    const event = bus.applyRemote(
+      (d) => void applyRemoteRows(d, [{ collection: "elements", id: remote.id, data: remote, deleted: false }]),
+    );
     expect(event?.kind).toBe("remote");
     expect(bus.state.elements[remote.id]).toEqual(remote);
     await autosaver.flush();
