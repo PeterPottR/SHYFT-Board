@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bodoni_Moda, Jost } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin", "latin-ext"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+// SHYFT brand type: Jost for UI, Bodoni Moda italic for accent words; display is Helvetica Neue (system stack in CSS).
+const jost = Jost({ variable: "--font-jost", subsets: ["latin", "latin-ext"] });
+const bodoni = Bodoni_Moda({
+  variable: "--font-bodoni",
+  subsets: ["latin", "latin-ext"],
+  style: ["italic"],
+  weight: ["400", "500"],
+});
 
 export const metadata: Metadata = {
   title: "SHYFT Board",
@@ -12,7 +18,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${jost.variable} ${bodoni.variable} h-full antialiased`}>
       <body className="min-h-full bg-bg text-fg">{children}</body>
     </html>
   );

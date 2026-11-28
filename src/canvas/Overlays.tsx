@@ -30,7 +30,7 @@ export function SelectionOverlay() {
     <div className="pointer-events-none absolute left-0 top-0" style={{ zIndex: 200000 }}>
       {rects.length > 1 && (
         <div
-          className="absolute rounded-[10px] border border-dashed border-accent/70"
+          className="anim-fade absolute rounded-[8px] border border-dashed border-accent/70"
           style={{ left: b.x - pad, top: b.y - pad, width: b.w + pad * 2, height: b.h + pad * 2, borderWidth: s }}
         />
       )}
@@ -54,9 +54,9 @@ export function Guides() {
     <svg className="pointer-events-none absolute left-0 top-0 overflow-visible" width="1" height="1" style={{ zIndex: 200001 }}>
       {guides.map((g, i) =>
         g.axis === "x" ? (
-          <line key={i} x1={g.at} x2={g.at} y1={g.from - 20} y2={g.to + 20} stroke="#ff5ca8" strokeWidth={1 / zoom} />
+          <line key={i} x1={g.at} x2={g.at} y1={g.from - 20} y2={g.to + 20} stroke="var(--accent)" strokeWidth={1 / zoom} />
         ) : (
-          <line key={i} y1={g.at} y2={g.at} x1={g.from - 20} x2={g.to + 20} stroke="#ff5ca8" strokeWidth={1 / zoom} />
+          <line key={i} y1={g.at} y2={g.at} x1={g.from - 20} x2={g.to + 20} stroke="var(--accent)" strokeWidth={1 / zoom} />
         ),
       )}
     </svg>
@@ -69,7 +69,7 @@ export function Marquee() {
   if (!m) return null;
   return (
     <div
-      className="pointer-events-none absolute rounded-[4px] border border-accent/80 bg-accent/10"
+      className="pointer-events-none absolute rounded-[2px] border border-accent/80 bg-accent/[0.08]"
       style={{ left: m.x, top: m.y, width: m.w, height: m.h, zIndex: 10 }}
     />
   );

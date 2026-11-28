@@ -22,9 +22,9 @@ import { useDoc } from "@/state/workspace";
 import { Icon } from "./icons";
 import { UndoRedo } from "./UndoRedo";
 
-const panel = "rounded-[var(--radius)] border border-border bg-bg-elev/95 shadow-[0_10px_40px_rgba(0,0,0,0.5)] backdrop-blur";
+const panel = "rounded-[var(--radius)] border border-border bg-bg-elev/90 shadow-[0_12px_40px_oklch(0_0_0/0.55)] backdrop-blur";
 const iconBtn =
-  "grid h-8 w-8 place-items-center rounded-md text-fg-muted transition-colors hover:bg-bg-elev-2 hover:text-fg disabled:pointer-events-none disabled:opacity-30";
+  "grid h-8 w-8 place-items-center rounded-[4px] text-fg-muted transition-[color,background-color,transform] duration-200 hover:bg-bg-elev-2 hover:text-fg active:scale-90 disabled:pointer-events-none disabled:opacity-30";
 
 /** Milanote-style element bar, bottom centre. */
 export function ElementToolbar() {
@@ -35,7 +35,8 @@ export function ElementToolbar() {
     .sort((a, b) => a.view.toolbar!.order - b.view.toolbar!.order);
   return (
     <div
-      className={`${panel} absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-1 p-1.5`}
+      className={`${panel} anim-rise absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-1 p-1.5`}
+      style={{ ["--d" as string]: "150ms" }}
       role="toolbar"
       aria-label="Add elements"
     >
@@ -49,10 +50,16 @@ export function ElementToolbar() {
               ? openImagePicker(rt)
               : createElementAt(rt, handler.type, viewCenter(rt), { avoidOverlap: true })
           }
-          className="flex w-16 flex-col items-center gap-1 rounded-lg px-2 py-1.5 text-fg-muted transition-colors hover:bg-bg-elev-2 hover:text-fg"
+          className="group relative flex w-16 flex-col items-center gap-1 rounded-[4px] px-2 pb-1.5 pt-2 text-fg-muted transition-[color,background-color,transform] duration-200 hover:bg-bg-elev-2 hover:text-fg active:scale-95"
         >
-          <Icon name={view.toolbar!.icon} size={20} />
-          <span className="text-[11px]">{handler.label}</span>
+          <span className="transition-transform duration-300 ease-cine group-hover:-translate-y-0.5">
+            <Icon name={view.toolbar!.icon} size={20} />
+          </span>
+          <span className="text-[11px] tracking-wide">{handler.label}</span>
+          <span className="absolute right-1 top-1 text-[9px] font-semibold uppercase text-fg-faint opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+            {view.shortcut}
+          </span>
+          <span className="absolute inset-x-3 bottom-0 h-px origin-center scale-x-0 bg-accent transition-transform duration-300 ease-cine group-hover:scale-x-100" />
         </button>
       ))}
     </div>
@@ -71,13 +78,13 @@ export function ZoomControls() {
     void rt.camera.flyTo({ zoom: target, x: w / 2 - (w / 2 - c.x) * k, y: h / 2 - (h / 2 - c.y) * k }, 220);
   };
   return (
-    <div className="absolute bottom-4 left-4 flex items-center gap-2">
+    <div className="anim-rise absolute bottom-4 left-4 flex items-center gap-2" style={{ ["--d" as string]: "220ms" }}>
       <UndoRedo />
       <div className={`${panel} flex items-center gap-0.5 p-1`}>
         <button className={iconBtn} onClick={() => zoomBy(1 / 1.25)} aria-label="Zoom out" title="Zoom out">
           <Icon name="minus" size={16} />
         </button>
-        <span className="w-12 text-center text-xs tabular-nums text-fg-muted">{Math.round(zoom * 100)}%</span>
+        <span className="w-12 text-center text-xs font-medium tabular-nums text-fg-muted">{Math.round(zoom * 100)}%</span>
         <button className={iconBtn} onClick={() => zoomBy(1.25)} aria-label="Zoom in" title="Zoom in">
           <Icon name="plus" size={16} />
         </button>
@@ -113,7 +120,7 @@ export function SelectionToolbar() {
   if (connectorIds.size) {
     const cids = [...connectorIds];
     return (
-      <div className={`${panel} absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-0.5 p-1`}>
+      <div className={`${panel} anim-drop-sm absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-0.5 p-1`}>
         <button className={iconBtn} title="Solid" onClick={() => updateConnectorStyle(cids, { style: "solid" })}>
           <Icon name="solid" />
         </button>
@@ -137,22 +144,24 @@ export function SelectionToolbar() {
 
   return (
     <div
-      className={`${panel} absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-0.5 p-1`}
+      className={`${panel} anim-drop-sm absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-0.5 p-1`}
       role="toolbar"
       aria-label="Selection"
     >
-      <span className="whitespace-nowrap px-2 text-xs text-fg-faint">{ids.length} selected</span>
+      <span className="whitespace-nowrap px-2 text-xs text-fg-faint">
+        <span key={ids.length} className="anim-fade inline-block font-medium tabular-nums text-fg">{ids.length}</span> selected
+      </span>
       <Divider />
       {COLORS.map((c) => (
         <button
           key={c}
           title={c === "none" ? "No colour" : c}
           onClick={() => setColor(ids, c)}
-          className="grid h-7 w-6 place-items-center"
+          className="group grid h-7 w-6 place-items-center"
           aria-label={`Colour ${c}`}
         >
           <span
-            className="h-3.5 w-3.5 rounded-full border border-white/20"
+            className="h-3.5 w-3.5 rounded-full border border-white/20 transition-transform duration-200 ease-cine group-hover:scale-125"
             style={{ background: c === "none" ? "transparent" : TAG_COLORS[c] }}
           />
         </button>

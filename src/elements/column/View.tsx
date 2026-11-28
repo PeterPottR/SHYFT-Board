@@ -10,10 +10,10 @@ export function ColumnView({ element, editing }: ElementRenderProps) {
   const dropping = useInteraction((s) => s.dropTarget?.containerId === element.id);
   return (
     <div
-      className={`h-full rounded-[14px] border transition-colors ${dropping ? "border-accent/70 bg-accent/[0.06]" : "border-border bg-white/[0.025]"}`}
+      className={`h-full rounded-[10px] border transition-[border-color,background-color] duration-300 ease-cine ${dropping ? "border-accent/70 bg-accent/[0.07]" : "border-border bg-fg/[0.025]"}`}
     >
       <div
-        className="flex items-center gap-2 px-4 text-[13px] font-semibold uppercase tracking-wide text-fg-muted"
+        className="flex items-center gap-2 px-4 text-[12px] font-semibold uppercase tracking-[0.16em] text-fg-muted"
         style={{ height: COLUMN.header }}
       >
         {editing ? (
@@ -21,7 +21,7 @@ export function ColumnView({ element, editing }: ElementRenderProps) {
         ) : (
           <span className="truncate">{title || "Column"}</span>
         )}
-        <span className="ml-auto text-fg-faint">{childIds.length}</span>
+        <span key={childIds.length} className="anim-fade ml-auto tabular-nums text-fg-faint">{String(childIds.length).padStart(2, "0")}</span>
       </div>
       {childIds.length === 0 && <div className="px-4 text-xs text-fg-faint">Drop cards here</div>}
     </div>

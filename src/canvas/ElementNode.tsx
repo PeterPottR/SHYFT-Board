@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { TAG_COLORS } from "@/elements/shared/colors";
 import { elementRegistry } from "@/elements/registry";
@@ -22,6 +22,8 @@ export const ElementNode = memo(function ElementNode({ id }: { id: string }) {
   const shift = useInteraction((s) => s.shift.get(id) ?? 0);
   const resize = useInteraction((s) => (s.resize?.id === id ? s.resize.rect : null));
   const lod = useLod();
+  // Pop in only cards created moments ago (new, pasted, duplicated), not ones scrolled into view or loaded.
+  const [fresh] = useState(() => !!el && Date.now() - Date.parse(el.createdAt) < 1200);
   if (!el) return null;
 
   const reg = elementRegistry.find(el.type);
@@ -35,25 +37,29 @@ export const ElementNode = memo(function ElementNode({ id }: { id: string }) {
   return (
     <div
       data-el-id={id}
-      className={`el-node group absolute left-0 top-0 ${view.card ? "rounded-[12px] bg-bg-elev-2 shadow-[0_6px_24px_rgba(0,0,0,0.35),0_1px_0_rgba(255,255,255,0.04)_inset]" : "rounded-[12px]"} ${
-        dragging || resize ? "" : "transition-[transform,width,height] duration-200 ease-[cubic-bezier(.2,.8,.2,1)]"
+      className={`el-node group absolute left-0 top-0 ${fresh ? "el-fresh" : ""} ${view.card ? "rounded-[8px] bg-bg-elev-2 shadow-[0_8px_28px_oklch(0_0_0/0.4),0_1px_0_oklch(1_0_0/0.04)_inset]" : "rounded-[8px]"} ${
+        dragging || resize ? "" : "transition-[transform,width,height,box-shadow] duration-200 ease-cine"
       }`}
       style={{
         width: r.w,
         height: r.h,
         transform: `translate3d(${r.x + dx}px, ${r.y + dy + shift}px, 0)`,
         zIndex: (isFrame ? 0 : handler.capabilities.containsChildren ? 1000 : 2000) + el.z + (dragging ? 100000 : 0),
-        boxShadow: selected ? `0 0 0 ${2}px var(--accent)` : undefined,
+        boxShadow: selected
+          ? "0 0 0 2px var(--accent)"
+          : tag && view.card
+            ? `0 0 0 1px ${tag}66, 0 8px 28px oklch(0 0 0 / 0.4)`
+            : undefined,
         opacity: dragging ? 0.92 : 1,
         willChange: dragging ? "transform" : undefined,
       }}
     >
       {tag && view.card && (
-        <div className="pointer-events-none absolute inset-y-3 left-0 w-[3px] rounded-r" style={{ background: tag }} />
+        <span className="pointer-events-none absolute left-2.5 top-2.5 h-1.5 w-1.5 rounded-full" style={{ background: tag }} />
       )}
       <view.Render element={el} lod={lod} editing={editing} />
       {el.createdBy === "ai" && (
-        <span className="pointer-events-none absolute -top-2 right-2 rounded-full bg-accent px-1.5 py-px text-[10px] font-bold text-black">
+        <span className="label-caps pointer-events-none absolute -top-2 right-2 rounded-[3px] bg-brand px-1.5 py-px text-[9px] text-white">
           AI
         </span>
       )}
@@ -70,7 +76,7 @@ export const ElementNode = memo(function ElementNode({ id }: { id: string }) {
 /** Edge dots that start a connector drag; shown on hover via CSS, no React state. */
 function ConnectorHandles() {
   const dot =
-    "conn-handle absolute h-3 w-3 rounded-full border-2 border-bg bg-accent opacity-0 transition-opacity group-hover:opacity-100 hover:scale-125";
+    "conn-handle absolute h-3 w-3 rounded-full border-2 border-bg bg-accent opacity-0 transition-[opacity,scale] duration-200 group-hover:opacity-100 hover:scale-125";
   return (
     <>
       <span data-conn-handle className={`${dot} -top-1.5 left-1/2 -translate-x-1/2 cursor-crosshair`} />

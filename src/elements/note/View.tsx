@@ -24,7 +24,7 @@ export function Skeleton({ lines }: { lines: number }) {
   return (
     <div className="flex h-full flex-col gap-3 p-4">
       {Array.from({ length: lines }, (_, i) => (
-        <div key={i} className="h-3 rounded bg-white/10" style={{ width: i === lines - 1 ? "60%" : "100%" }} />
+        <div key={i} className="h-3 rounded bg-fg/10" style={{ width: i === lines - 1 ? "60%" : "100%" }} />
       ))}
     </div>
   );

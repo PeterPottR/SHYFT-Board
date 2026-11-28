@@ -6,7 +6,10 @@ import type { HeadingContent } from "./model";
 
 export function HeadingView({ element, editing }: ElementRenderProps) {
   const { text, level } = element.content as HeadingContent;
-  const size = level === 1 ? "text-[34px] font-semibold tracking-tight" : "text-[22px] font-semibold";
+  const size =
+    level === 1
+      ? "font-display text-[34px] font-bold uppercase tracking-[-0.01em]"
+      : "font-display text-[22px] font-bold uppercase tracking-[0.02em]";
   return (
     <div className={`flex h-full items-center leading-tight ${size}`}>
       {editing ? (

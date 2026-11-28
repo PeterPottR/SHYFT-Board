@@ -85,7 +85,7 @@ export function CanvasView({ projectId, boardId, children }: { projectId: string
         className="canvas-surface relative h-full w-full touch-none select-none overflow-hidden"
         style={{
           backgroundColor: "var(--bg)",
-          backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.07) 1px, transparent 1.2px)",
+          backgroundImage: "radial-gradient(circle, oklch(0.9 0.01 22 / 0.08) 1px, transparent 1.2px)",
           backgroundSize: "var(--grid-size, 24px) var(--grid-size, 24px)",
           backgroundPosition: "var(--grid-x, 0) var(--grid-y, 0)",
         }}

@@ -3,12 +3,12 @@
 import { getWorkspace, useWorkspaceMeta } from "@/state/workspace";
 
 const btn =
-  "grid h-8 w-8 place-items-center rounded-md text-fg-muted transition-colors hover:bg-bg-elev-2 hover:text-fg disabled:pointer-events-none disabled:opacity-30";
+  "grid h-8 w-8 place-items-center rounded-[4px] text-fg-muted transition-[color,background-color,transform] duration-200 hover:bg-bg-elev-2 hover:text-fg active:scale-90 disabled:pointer-events-none disabled:opacity-30";
 
 export function UndoRedo() {
   const { canUndo, canRedo, undoLabel, redoLabel } = useWorkspaceMeta();
   return (
-    <div className="flex items-center gap-1 rounded-[var(--radius)] border border-border bg-bg-elev p-1 shadow-lg">
+    <div className="flex items-center gap-1 rounded-[var(--radius)] border border-border bg-bg-elev/90 p-1 backdrop-blur">
       <button
         className={btn}
         disabled={!canUndo}
