@@ -21,6 +21,8 @@ export default defineConfig({
     command: `npm run dev -- -p ${port}`,
     port,
     reuseExistingServer: true,
+    // E2E runs in local-only mode (IndexedDB, no login): blank Supabase vars win over .env.local.
+    env: { NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "" },
     timeout: 120_000,
   },
 });

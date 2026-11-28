@@ -22,7 +22,7 @@ export class Autosaver {
     private readonly delayMs = 400,
   ) {
     this.unsubscribe = bus.subscribe((e) => {
-      if (e.kind === "replace") return;
+      if (e.kind === "replace" || e.kind === "remote") return;
       this.tracker.add(e.patches);
       this.schedule();
     });

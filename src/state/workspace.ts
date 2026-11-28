@@ -7,7 +7,10 @@ import { Autosaver, type SaveStatus } from "@/data/autosave";
 import { IndexedDbRepository } from "@/data/indexeddb-repository";
 import type { ProjectRepository } from "@/data/repository";
 import { registerElements } from "@/elements";
-import { IndexedDbAssetStore, type AssetStore } from "@/data/assets";
+import { IndexedDbAssetStore, newAssetId, type AssetStore } from "@/data/assets";
+import { cloudEnabled, supabase } from "@/data/cloud/client";
+import { SupabaseAssetStore } from "@/data/cloud/supabase-assets";
+import { SupabaseRepository } from "@/data/cloud/supabase-repository";
 
 /** React-facing document store. Components select single records: `useDoc((s) => s.elements[id])`. */
 export const useDoc = create<DocState>(() => emptyDocState());
@@ -28,6 +31,8 @@ export interface Workspace {
   repo: ProjectRepository;
   autosaver: Autosaver;
   assets: AssetStore;
+  /** Set when Supabase is configured: same repo, plus realtime subscriptions. */
+  cloud: { repo: SupabaseRepository; assets: SupabaseAssetStore } | null;
 }
 
 let workspace: Workspace | null = null;
@@ -39,7 +44,10 @@ export function getWorkspace(): Workspace {
   const elementRegistry = registerElements();
   const registry = createCommandRegistry((type) => elementRegistry.find(type)?.handler);
   const bus = new CommandBus(host, registry);
-  const repo = new IndexedDbRepository();
+  const cloud = cloudEnabled
+    ? { repo: new SupabaseRepository(supabase(), newAssetId()), assets: new SupabaseAssetStore(supabase()) }
+    : null;
+  const repo: ProjectRepository = cloud?.repo ?? new IndexedDbRepository();
   const autosaver = new Autosaver(bus, repo);
 
   const syncMeta = () =>
@@ -53,6 +61,6 @@ export function getWorkspace(): Workspace {
   autosaver.onStatus((saveStatus) => useWorkspaceMeta.setState({ saveStatus }));
   if (typeof window !== "undefined") window.addEventListener("pagehide", () => void autosaver.flush());
 
-  workspace = { bus, repo, autosaver, assets: new IndexedDbAssetStore() };
+  workspace = { bus, repo, autosaver, assets: cloud?.assets ?? new IndexedDbAssetStore(), cloud };
   return workspace;
 }

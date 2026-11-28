@@ -8,7 +8,9 @@ import { createProject } from "@/core/commands";
 import { systemClock } from "@/core/ids";
 import { emptyDocState } from "@/core/state";
 import type { ProjectSummary } from "@/data/repository";
+import { localOnlyProjects, uploadLocalProjects } from "@/data/cloud/upload-local";
 import { getWorkspace } from "@/state/workspace";
+import { signOut, useSession } from "./auth/AuthGate";
 import { Wordmark } from "./chrome/Wordmark";
 
 const HEADLINE = "on one canvas";
@@ -18,12 +20,52 @@ export function ProjectList() {
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [title, setTitle] = useState("");
   const [creating, setCreating] = useState(false);
+  const [localOnly, setLocalOnly] = useState<ProjectSummary[]>([]);
+  const [uploading, setUploading] = useState<string | null>(null);
+  const session = useSession();
 
   useEffect(() => {
-    getWorkspace()
-      .repo.listProjects()
-      .then(setProjects, () => setProjects([]));
+    const { repo, cloud } = getWorkspace();
+    let alive = true;
+    const refresh = () =>
+      repo.listProjects().then(
+        (list) => {
+          if (!alive) return;
+          setProjects(list);
+          if (cloud) void localOnlyProjects(new Set(list.map((p) => p.id))).then((l) => alive && setLocalOnly(l));
+        },
+        (err: unknown) => {
+          console.error(err);
+          if (alive) setProjects([]);
+        },
+      );
+    void refresh();
+    // Live: projects created or renamed on another device appear here without a reload.
+    const unsubscribe = cloud?.repo.subscribeProjectList(() => void refresh());
+    return () => {
+      alive = false;
+      unsubscribe?.();
+    };
   }, []);
+
+  async function upload() {
+    const { cloud, repo } = getWorkspace();
+    if (!cloud) return;
+    try {
+      await uploadLocalProjects(
+        localOnly.map((p) => p.id),
+        cloud,
+        (n) => setUploading(`Uploading ${n}/${localOnly.length}…`),
+      );
+      const list = await repo.listProjects();
+      setProjects(list);
+      setLocalOnly(await localOnlyProjects(new Set(list.map((p) => p.id))));
+      setUploading(null);
+    } catch (err) {
+      console.error(err);
+      setUploading("Upload failed, try again");
+    }
+  }
 
   async function create() {
     setCreating(true);
@@ -40,7 +82,16 @@ export function ProjectList() {
     <div className="min-h-dvh">
       <header className="anim-fade flex h-16 items-center border-b border-border px-6 sm:px-10">
         <Wordmark />
-        <span className="label-caps ml-auto text-fg-faint">Local workspace</span>
+        {session ? (
+          <span className="ml-auto flex items-center gap-5">
+            <span className="hidden text-xs text-fg-faint sm:inline">{session.user.email}</span>
+            <button onClick={() => void signOut()} className="label-caps text-fg-muted transition-colors hover:text-accent">
+              Sign out
+            </button>
+          </span>
+        ) : (
+          <span className="label-caps ml-auto text-fg-faint">Local workspace</span>
+        )}
       </header>
 
       <main className="mx-auto w-full max-w-5xl px-6 pb-24 pt-16 sm:px-10 sm:pt-24">
@@ -63,7 +114,8 @@ export function ProjectList() {
           </span>
         </h1>
         <p className="anim-rise mt-6 max-w-[52ch] text-[15px] leading-relaxed text-fg-muted" style={{ ["--d" as string]: "520ms" }}>
-          References, notes, shot lists and scenes on an infinite board. Everything stays in this browser until sync lands.
+          References, notes, shot lists and scenes on an infinite board.{" "}
+          {session ? "Synced live across your devices." : "Stored in this browser."}
         </p>
 
         <form
@@ -97,6 +149,21 @@ export function ProjectList() {
             <h2 className="label-caps text-fg-muted">Projects</h2>
             <span className="text-xs tabular-nums text-fg-faint">{projects ? String(projects.length).padStart(2, "0") : ""}</span>
           </div>
+          {localOnly.length > 0 && (
+            <div className="anim-rise-sm flex flex-wrap items-center justify-between gap-3 border-b border-border py-4 text-sm">
+              <span className="text-fg-muted">
+                {localOnly.length} project{localOnly.length > 1 ? "s" : ""} saved only in this browser:{" "}
+                <span className="text-fg">{localOnly.map((p) => p.title).join(", ")}</span>
+              </span>
+              <button
+                onClick={() => void upload()}
+                disabled={!!uploading && uploading.startsWith("Uploading")}
+                className="label-caps rounded-[var(--radius)] border border-border-strong px-4 py-2 text-fg transition-colors hover:border-accent hover:text-accent disabled:opacity-60"
+              >
+                {uploading ?? "Upload to cloud"}
+              </button>
+            </div>
+          )}
           <ul>
             {projects === null && <li className="py-5 text-sm text-fg-faint">Loading…</li>}
             {projects?.length === 0 && (

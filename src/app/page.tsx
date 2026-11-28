@@ -1,5 +1,10 @@
+import { AuthGate } from "@/views/auth/AuthGate";
 import { ProjectList } from "@/views/ProjectList";
 
 export default function Home() {
-  return <ProjectList />;
+  return (
+    <AuthGate>
+      <ProjectList />
+    </AuthGate>
+  );
 }

@@ -97,6 +97,17 @@ export class CommandBus {
     this.emit("replace", "Load", "user", [], [], this.clock());
   }
 
+  /**
+   * Applies records that changed on another device. Bypasses commands and history (the other device already
+   * validated and recorded them); listeners see kind "remote" so autosave does not write them back.
+   */
+  applyRemote(mutate: (draft: DocState) => void): ChangeEvent | null {
+    const [next, patches] = produceWithPatches(this.host.get(), mutate);
+    if (patches.length === 0) return null;
+    this.host.set(next);
+    return this.emit("remote", "Sync", "user", [], patches, this.clock());
+  }
+
   subscribe(listener: ChangeListener): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);

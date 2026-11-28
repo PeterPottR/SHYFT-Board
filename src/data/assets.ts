@@ -2,6 +2,7 @@ import { openDB, type IDBPDatabase } from "idb";
 import { customAlphabet } from "nanoid";
 
 const assetId = customAlphabet("0123456789abcdefghijklmnopqrstuvwxyz", 16);
+export const newAssetId = () => `ast_${assetId()}`;
 
 /** Binary storage for images. IndexedDB today; Supabase Storage later behind the same interface. */
 export interface AssetStore {
@@ -24,7 +25,7 @@ export class IndexedDbAssetStore implements AssetStore {
   }
 
   async put(blob: Blob): Promise<string> {
-    const id = `ast_${assetId()}`;
+    const id = newAssetId();
     await (await this.db()).put("blobs", blob, id);
     return id;
   }

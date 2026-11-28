@@ -33,7 +33,8 @@ export interface DispatchOptions {
   history?: boolean;
 }
 
-export type ChangeKind = "dispatch" | "undo" | "redo" | "replace";
+/** "remote" = a change synced in from another device: applied without undo history and never re-saved. */
+export type ChangeKind = "dispatch" | "undo" | "redo" | "replace" | "remote";
 
 export interface ChangeEvent {
   readonly kind: ChangeKind;

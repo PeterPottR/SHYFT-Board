@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { use, useEffect, useState } from "react";
+import { useLiveProject } from "@/state/useLiveProject";
 import { getWorkspace, useDoc } from "@/state/workspace";
 import { CanvasView } from "@/canvas/CanvasView";
 import { seedPerfBoard } from "@/seed/perf";
@@ -18,6 +19,7 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
   const project = useDoc((s) => s.projects[projectId]);
   const [seeding, setSeeding] = useState<string | null>(null);
   useGlobalShortcuts();
+  useLiveProject(projectId, load === "ready");
 
   useEffect(() => {
     const { bus, repo, autosaver } = getWorkspace();
