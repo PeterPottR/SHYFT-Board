@@ -6,6 +6,7 @@ import { createConnector } from "@/core/commands";
 import { newId, systemClock } from "@/core/ids";
 import type { DocState } from "@/core/state";
 import { importImageFile } from "@/data/assets";
+import { fetchRemoteImage } from "@/integrations/remote-image/fetch";
 import { elementRegistry } from "@/elements/registry";
 import { getWorkspace } from "@/state/workspace";
 import { align, distribute, tidyGrid, type Align } from "./arrange";
@@ -425,4 +426,13 @@ export async function importImages(
     onProgress?.(++done, images.length);
   }
   selection.select(created);
+}
+
+/** Imports an image dragged or pasted from another web page (by URL). */
+export async function importImageUrl(rt: CanvasRuntime, url: string, at: Point): Promise<void> {
+  try {
+    await importImages(rt, [await fetchRemoteImage(url)], at);
+  } catch (err) {
+    console.error(err);
+  }
 }

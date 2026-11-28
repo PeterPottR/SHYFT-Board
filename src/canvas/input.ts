@@ -1,7 +1,8 @@
 "use client";
 
+import { imageUrlFromTransfer } from "@/integrations/remote-image/extract";
 import { getWorkspace } from "@/state/workspace";
-import { connect, createElementAt, duplicate, importImages, lookup, moveCommit, resizeCommit } from "./actions";
+import { connect, createElementAt, duplicate, importImageUrl, importImages, lookup, moveCommit, resizeCommit } from "./actions";
 import { clamp, containsRect, inflate, intersects, rectFromPoints, union, type Point, type Rect } from "./geometry";
 import { stackContainerAt, stackIndexAt, withDescendants } from "./operations";
 import type { CanvasRuntime } from "./runtime";
@@ -388,7 +389,11 @@ export class InputController {
 
   private drop(e: DragEvent): void {
     e.preventDefault();
-    const files = [...(e.dataTransfer?.files ?? [])];
-    if (files.length) void importImages(this.rt, files, this.world(e));
+    const dt = e.dataTransfer;
+    const files = [...(dt?.files ?? [])];
+    if (files.length) return void importImages(this.rt, files, this.world(e));
+    // Dragged from another tab (Pinterest, Google Images…): only the image URL comes along.
+    const url = dt && imageUrlFromTransfer(dt);
+    if (url) void importImageUrl(this.rt, url, this.world(e));
   }
 }
