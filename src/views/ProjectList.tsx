@@ -86,7 +86,7 @@ export function ProjectList() {
 
   return (
     <div className="min-h-dvh">
-      <header className="anim-fade flex h-16 items-center border-b border-border px-6 sm:px-10">
+      <header className="anim-fade box-content flex h-16 items-center pt-[env(safe-area-inset-top)] border-b border-border px-6 sm:px-10">
         <Wordmark />
         {session ? (
           <span className="ml-auto flex items-center gap-5">

@@ -55,6 +55,13 @@ body {
 
 body {
   font-family: var(--font-sans);
+  /* App feel on phones: no rubber-band scroll, no grey tap flash, no long-press callout on the canvas. */
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+[data-canvas-viewport] {
+  -webkit-touch-callout: none;
 }
 
 /* Film grain, same recipe as the website. Static, fixed, never intercepts input. */

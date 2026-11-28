@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0d0b0b"/>
+  <!-- viewfinder corner marks -->
+  <path d="M96 150v-54h54M362 96h54v54M416 362v54h-54M150 416H96v-54" fill="none" stroke="#f2efee" stroke-width="16" stroke-linecap="square"/>
+  <!-- storyboard: three frames, one red (the shot that matters) -->
+  <rect x="148" y="176" width="100" height="70" rx="5" fill="#f2efee"/>
+  <rect x="264" y="176" width="100" height="70" rx="5" fill="#a6051a"/>
+  <rect x="148" y="262" width="216" height="74" rx="5" fill="none" stroke="#f2efee" stroke-width="12"/>
+</svg>

@@ -37,7 +37,7 @@ export function ElementToolbar() {
     .sort((a, b) => a.view.toolbar!.order - b.view.toolbar!.order);
   return (
     <div
-      className={`${panel} anim-rise absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-1 p-1.5`}
+      className={`${panel} anim-rise absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 gap-1 p-1.5`}
       style={{ ["--d" as string]: "150ms" }}
       role="toolbar"
       aria-label="Add elements"
@@ -81,7 +81,7 @@ export function ZoomControls() {
   };
   return (
     <div
-      className="anim-rise absolute bottom-4 left-4 flex items-center gap-2 max-sm:bottom-[5.25rem]"
+      className="anim-rise absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] flex items-center gap-2 max-sm:bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
       style={{ ["--d" as string]: "220ms" }}
     >
       <UndoRedo />
@@ -246,7 +246,8 @@ export function EmptyBoardHint({ boardId }: { boardId: string }) {
     >
       <p className="text-center">
         <span className="block font-serif text-[28px] italic text-fg-muted">Start with a note.</span>
-        <span className="label-caps mt-3 block text-fg-faint">Press N, double-click, or drop images</span>
+        <span className="label-caps mt-3 block text-fg-faint pointer-coarse:hidden">Press N, double-click, or drop images</span>
+        <span className="label-caps mt-3 hidden text-fg-faint pointer-coarse:block">Tap a tool below to add a card</span>
       </p>
     </div>
   );

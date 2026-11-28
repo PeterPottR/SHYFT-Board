@@ -14,9 +14,20 @@ const bodoni = Bodoni_Moda({
 export const metadata: Metadata = {
   title: "SHYFT Board",
   description: "AI-native pre-production canvas for filmmakers",
+  // Installable full-screen app ("Add to Home Screen"), like the FORGE app.
+  appleWebApp: { capable: true, title: "SHYFT Board", statusBarStyle: "black-translucent" },
+  icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
-export const viewport: Viewport = { themeColor: "#0d0b0b" };
+export const viewport: Viewport = {
+  themeColor: "#0d0b0b",
+  width: "device-width",
+  initialScale: 1,
+  // The canvas owns pinch-zoom; page zoom would fight it on phones.
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
+};
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

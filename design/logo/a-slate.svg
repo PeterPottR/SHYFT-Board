@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#0d0b0b"/>
+  <!-- clapper arm, hinged at left, slightly open -->
+  <g transform="rotate(-11 120 196)">
+    <rect x="112" y="150" width="292" height="50" rx="6" fill="#a6051a"/>
+    <path d="M150 150h34l-28 50h-34zM218 150h34l-28 50h-34zM286 150h34l-28 50h-34zM354 150h34l-28 50h-34z" fill="#0d0b0b"/>
+  </g>
+  <!-- slate board -->
+  <rect x="112" y="214" width="292" height="170" rx="8" fill="none" stroke="#f2efee" stroke-width="18"/>
+  <path d="M112 274h292" stroke="#f2efee" stroke-width="10"/>
+  <path d="M258 274v110" stroke="#f2efee" stroke-width="10"/>
+</svg>

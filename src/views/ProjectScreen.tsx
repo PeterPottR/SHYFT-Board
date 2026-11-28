@@ -52,7 +52,7 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="anim-drop-sm relative z-10 flex h-12 items-center gap-4 border-b border-border bg-bg px-4 text-sm">
+      <header className="anim-drop-sm relative z-10 box-content flex h-12 items-center pt-[env(safe-area-inset-top)] gap-4 border-b border-border bg-bg px-4 text-sm">
         <Wordmark compact />
         <span className="h-4 w-px bg-border-strong" />
         {project ? (
@@ -102,7 +102,7 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
 function Message({ text }: { text: string }) {
   return (
     <div className="min-h-dvh">
-      <header className="flex h-12 items-center border-b border-border px-4">
+      <header className="box-content flex h-12 items-center pt-[env(safe-area-inset-top)] border-b border-border px-4">
         <Wordmark compact />
       </header>
       <main className="mx-auto max-w-3xl px-6 pt-24 sm:px-10">
