@@ -21,6 +21,7 @@ export function ProjectList() {
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [title, setTitle] = useState("");
   const [creating, setCreating] = useState(false);
+  const [exampleStatus, setExampleStatus] = useState<string | null>(null);
   const [localOnly, setLocalOnly] = useState<ProjectSummary[]>([]);
   const [uploading, setUploading] = useState<string | null>(null);
   const session = useSession();
@@ -48,6 +49,17 @@ export function ProjectList() {
       unsubscribe?.();
     };
   }, []);
+
+  async function example() {
+    setExampleStatus("Starting…");
+    try {
+      const { createIndieExample } = await import("@/seed/indieExample");
+      router.push(`/p/${await createIndieExample(setExampleStatus)}`);
+    } catch (err) {
+      console.error(err);
+      setExampleStatus(null);
+    }
+  }
 
   async function remove(id: string) {
     await getWorkspace().repo.deleteProject(id);
@@ -173,6 +185,13 @@ export function ProjectList() {
             style={{ ["--d" as string]: "700ms" }}
           >
             <h2 className="label-caps text-fg-muted">Projects</h2>
+            <button
+              onClick={() => void example()}
+              disabled={!!exampleStatus}
+              className="label-caps ml-auto mr-4 text-fg-muted transition-colors hover:text-accent disabled:text-fg-faint"
+            >
+              {exampleStatus ?? "+ Example board"}
+            </button>
             <span className="text-xs tabular-nums text-fg-faint">{projects ? String(projects.length).padStart(2, "0") : ""}</span>
           </div>
           {localOnly.length > 0 && (
