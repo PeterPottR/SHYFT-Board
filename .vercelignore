@@ -1,0 +1,4 @@
+# Local-only artefacts the Vercel CLI must never upload
+media/
+test-results/
+.next-build/
