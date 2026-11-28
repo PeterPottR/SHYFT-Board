@@ -70,3 +70,54 @@ export function snapRect(moving: Rect, others: readonly Rect[], threshold: numbe
 
 /** Grid snapping for resize handles and nudges. */
 export const snapToGrid = (v: number, grid = 8) => Math.round(v / grid) * grid;
+
+export interface ResizeSnap {
+  w: number;
+  h: number;
+  guides: Guide[];
+}
+
+/**
+ * Snaps a bottom-right resize (top-left fixed at `rect.x/y`) to neighbours: the right / bottom edge lands on
+ * another card's edge, or the size matches another card (same height as the image beside it, same width as
+ * the one above). Aspect-locked cards (images) snap on the closer axis and keep their ratio.
+ */
+export function snapResize(rect: Rect, others: readonly Rect[], threshold: number, aspect: number | null): ResizeSnap {
+  type Hit = { d: number; at: number; source: Rect };
+  let bestX: Hit | null = null;
+  let bestY: Hit | null = null;
+  const right = rect.x + rect.w;
+  const bottom = rect.y + rect.h;
+  for (const o of others) {
+    for (const at of [o.x, o.x + o.w, rect.x + o.w]) {
+      const d = at - right;
+      if (Math.abs(d) <= threshold && (!bestX || Math.abs(d) < Math.abs(bestX.d))) bestX = { d, at, source: o };
+    }
+    for (const at of [o.y, o.y + o.h, rect.y + o.h]) {
+      const d = at - bottom;
+      if (Math.abs(d) <= threshold && (!bestY || Math.abs(d) < Math.abs(bestY.d))) bestY = { d, at, source: o };
+    }
+  }
+  if (aspect) {
+    // One axis drives the other. Height wins: side-by-side images lining up is the common case.
+    if (bestX && bestY) bestX = null;
+  }
+  let w = rect.w + (bestX?.d ?? 0);
+  let h = rect.h + (bestY?.d ?? 0);
+  if (aspect) {
+    if (bestX) h = w / aspect;
+    else if (bestY) w = h * aspect;
+  }
+  const guides: Guide[] = [];
+  if (bestY) {
+    const s = bestY.source;
+    guides.push({ axis: "y", at: rect.y + h, from: Math.min(rect.x, s.x), to: Math.max(rect.x + w, s.x + s.w) });
+    if (Math.abs(rect.y + h - (s.y + s.h)) > 0.5) guides.push({ axis: "y", at: s.y + s.h, from: s.x, to: s.x + s.w }); // size match: mark the source's edge too
+  }
+  if (bestX) {
+    const s = bestX.source;
+    guides.push({ axis: "x", at: rect.x + w, from: Math.min(rect.y, s.y), to: Math.max(rect.y + h, s.y + s.h) });
+    if (Math.abs(rect.x + w - (s.x + s.w)) > 0.5) guides.push({ axis: "x", at: s.x + s.w, from: s.y, to: s.y + s.h });
+  }
+  return { w, h, guides };
+}

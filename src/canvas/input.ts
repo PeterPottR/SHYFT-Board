@@ -6,7 +6,7 @@ import { connect, createElementAt, duplicate, importImageUrl, importImages, look
 import { clamp, containsRect, inflate, intersects, rectFromPoints, union, type Point, type Rect } from "./geometry";
 import { stackContainerAt, stackIndexAt, withDescendants } from "./operations";
 import type { CanvasRuntime } from "./runtime";
-import { snapRect } from "./snapping";
+import { snapRect, snapResize } from "./snapping";
 import { resetInteraction, selection, useInteraction } from "./stores";
 
 type Mode =
@@ -15,7 +15,7 @@ type Mode =
   | { kind: "press"; start: Point; id: string | null; alt: boolean }
   | { kind: "drag"; ids: string[]; all: Set<string>; startWorld: Point; startBox: Rect; snap: Rect[] }
   | { kind: "marquee"; start: Point; additive: boolean; base: readonly string[] }
-  | { kind: "resize"; id: string; start: Rect; startWorld: Point; aspect: number | null }
+  | { kind: "resize"; id: string; start: Rect; startWorld: Point; aspect: number | null; snap: Rect[] }
   | { kind: "connect"; fromId: string }
   | { kind: "pinch"; mid: Point; dist: number };
 
@@ -136,6 +136,15 @@ export class InputController {
         start: { x: el.x, y: el.y, w: el.w, h: el.h },
         startWorld: this.world(e),
         aspect: caps?.aspectLocked ? el.w / el.h : null,
+        // Neighbours to snap the resized edges / size against (not the card itself or anything inside it).
+        snap: (() => {
+          const own = withDescendants(getWorkspace().bus.state, [resizeId]);
+          const state = getWorkspace().bus.state;
+          return [...this.rt.index.query(inflate(el, 1200))]
+            .filter((id) => !own.has(id) && state.elements[id])
+            .map((id) => state.elements[id])
+            .slice(0, 200);
+        })(),
       };
       return;
     }
@@ -225,7 +234,17 @@ export class InputController {
           if (nw / nh > m.aspect) nh = nw / m.aspect;
           else nw = nh * m.aspect;
         }
-        useInteraction.setState({ resize: { id: m.id, rect: { x: m.start.x, y: m.start.y, w: nw, h: nh } } });
+        let guides: ReturnType<typeof snapResize>["guides"] = [];
+        if (!e.metaKey && !e.ctrlKey) {
+          const s = snapResize(
+            { x: m.start.x, y: m.start.y, w: nw, h: nh },
+            m.snap,
+            SNAP_PX / this.rt.camera.value.zoom,
+            m.aspect,
+          );
+          ({ w: nw, h: nh, guides } = s);
+        }
+        useInteraction.setState({ resize: { id: m.id, rect: { x: m.start.x, y: m.start.y, w: nw, h: nh } }, guides });
         return;
       }
       case "connect": {
