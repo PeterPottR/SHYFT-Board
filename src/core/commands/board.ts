@@ -7,6 +7,7 @@ import {
   ConnectorRecord,
   ConnectorStyle,
   ElementRecord,
+  ProjectBackground,
   ProjectRecord,
   ProjectStatus,
 } from "../board/records";
@@ -50,6 +51,7 @@ export const updateProject = defineCommand({
         deadline: z.string().nullable(),
         coverElementId: z.string().nullable(),
         activeGearProfileId: z.string().nullable(),
+        background: ProjectBackground.nullable(),
       })
       .partial(),
   }),
