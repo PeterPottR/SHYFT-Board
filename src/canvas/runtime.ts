@@ -7,7 +7,8 @@ import { inflate } from "./geometry";
 import { SpatialIndex } from "./spatialIndex";
 
 export type Lod = "low" | "mid" | "high";
-export const lodFor = (zoom: number): Lod => (zoom < 0.35 ? "low" : zoom < 1 ? "mid" : "high");
+// Text stays readable down to ~20% (14px is ~3px on screen there); below that cards draw skeletons.
+export const lodFor = (zoom: number): Lod => (zoom < 0.2 ? "low" : zoom < 1 ? "mid" : "high");
 
 /**
  * Per-mounted-board engine state: camera, spatial index and the culled visible set.
