@@ -11,8 +11,16 @@ const never = () => () => {};
 
 /** Top-right toggle for browser fullscreen; Esc leaves it (handled by the browser). Hidden where unsupported (iPhone Safari). */
 export function FullscreenButton() {
-  const supported = useSyncExternalStore(never, () => document.fullscreenEnabled, () => false);
-  const active = useSyncExternalStore(onChange, () => !!document.fullscreenElement, () => false);
+  const supported = useSyncExternalStore(
+    never,
+    () => document.fullscreenEnabled,
+    () => false,
+  );
+  const active = useSyncExternalStore(
+    onChange,
+    () => !!document.fullscreenElement,
+    () => false,
+  );
   if (!supported) return null;
   const label = active ? "Exit full screen (Esc)" : "Full screen";
   return (

@@ -1,6 +1,7 @@
 "use client";
 
 import { elementCommands } from "@/core/commands";
+import { useCanvas } from "@/canvas/runtime";
 import { getWorkspace } from "@/state/workspace";
 import { Skeleton } from "../note/View";
 import type { ElementRenderProps } from "../registry";
@@ -12,6 +13,7 @@ const cmd = elementCommands(() => undefined);
 
 /** Shot-list style checklist: edit as lines (one item per line), tick items directly on the canvas. */
 export function ChecklistView({ element, lod, editing }: ElementRenderProps) {
+  const { readOnly } = useCanvas();
   const c = element.content as ChecklistContent;
   const lines = c.text.split("\n");
   if (lod === "low" && !editing) return <Skeleton lines={Math.min(6, lines.length)} />;
@@ -54,7 +56,7 @@ export function ChecklistView({ element, lod, editing }: ElementRenderProps) {
                 role="checkbox"
                 aria-checked={it.done}
                 aria-label={it.text}
-                disabled={element.locked}
+                disabled={element.locked || readOnly}
                 onClick={() => toggle(it.i)}
                 className={`mt-[5px] grid h-3.5 w-3.5 shrink-0 place-items-center rounded-[3px] border transition-colors duration-200 ${
                   it.done ? "border-accent bg-accent" : "border-fg-faint hover:border-fg"

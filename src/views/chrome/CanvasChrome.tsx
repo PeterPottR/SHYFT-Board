@@ -16,6 +16,7 @@ import {
   type ArrangeKind,
 } from "@/canvas/actions";
 import { openImagePicker, viewCenter, zoomToFit } from "@/canvas/keyboard";
+import { DEFAULT_LINE_WIDTH, LINE_COLORS } from "@/canvas/ConnectorLayer";
 import { useCanvas, useZoom } from "@/canvas/runtime";
 import { selection, useSelection } from "@/canvas/stores";
 import type { ColorTag } from "@/core/board/records";
@@ -72,7 +73,7 @@ export function ElementToolbar() {
 }
 
 /** Zoom controls + undo/redo, bottom left. */
-export function ZoomControls() {
+export function ZoomControls({ undo = true }: { undo?: boolean }) {
   const rt = useCanvas();
   const zoom = useZoom();
   const zoomBy = (f: number) => {
@@ -87,7 +88,7 @@ export function ZoomControls() {
       className="anim-rise absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-[max(1rem,env(safe-area-inset-left))] flex items-center gap-2 max-sm:bottom-[calc(5.25rem+env(safe-area-inset-bottom))]"
       style={{ ["--d" as string]: "220ms" }}
     >
-      <UndoRedo />
+      {undo && <UndoRedo />}
       <div className={`${panel} flex items-center gap-0.5 p-1`}>
         <button className={iconBtn} onClick={() => zoomBy(1 / 1.25)} aria-label="Zoom out" title="Zoom out">
           <Icon name="minus" size={16} />
@@ -155,6 +156,8 @@ export function SelectionToolbar() {
         <button className={`${iconBtn} w-auto px-2 text-xs`} onClick={() => updateConnectorStyle(cids, { curved: false })}>
           Straight
         </button>
+        <Divider />
+        <LineStyle ids={cids} />
         <Divider />
         <button className={iconBtn} title="Delete" aria-label="Delete connector" onClick={() => deleteConnectors(cids)}>
           <Icon name="trash" />
@@ -347,6 +350,54 @@ function ExtractPalette({ ids }: { ids: readonly string[] }) {
       >
         <Icon name="palette" size={16} />
       </button>
+    </>
+  );
+}
+
+const LINE_TAGS = ["none", "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink", "gray"] as const;
+const LINE_WIDTHS = [
+  { w: 1.25, label: "Thin" },
+  { w: 2, label: "Medium" },
+  { w: 3.5, label: "Thick" },
+];
+
+/** Colour and thickness for the selected connectors (default: white, medium). */
+function LineStyle({ ids }: { ids: readonly string[] }) {
+  const first = useDoc((s) => s.connectors[ids[0]]);
+  const color = first?.color ?? "none";
+  const width = first?.width ?? DEFAULT_LINE_WIDTH;
+  return (
+    <>
+      {LINE_TAGS.map((t) => (
+        <button
+          key={t}
+          title={t === "none" ? "White" : t}
+          aria-label={`Line colour ${t === "none" ? "white" : t}`}
+          aria-pressed={color === t}
+          onClick={() => updateConnectorStyle(ids, { color: t })}
+          className="group grid h-7 w-6 place-items-center"
+        >
+          <span
+            className={`h-3.5 w-3.5 rounded-full transition-transform duration-200 ease-cine group-hover:scale-125 ${color === t ? "ring-2 ring-fg ring-offset-2 ring-offset-bg-elev" : ""}`}
+            style={{ background: LINE_COLORS[t] }}
+          />
+        </button>
+      ))}
+      <Divider />
+      {LINE_WIDTHS.map(({ w, label }) => (
+        <button
+          key={w}
+          title={label}
+          aria-label={`${label} line`}
+          aria-pressed={Math.abs(width - w) < 0.01}
+          onClick={() => updateConnectorStyle(ids, { width: w })}
+          className={`${iconBtn} ${Math.abs(width - w) < 0.01 ? "bg-bg-elev-2 text-fg" : ""}`}
+        >
+          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>
+            <path d="M3 9h12" stroke="currentColor" strokeWidth={w * 1.2} strokeLinecap="round" />
+          </svg>
+        </button>
+      ))}
     </>
   );
 }

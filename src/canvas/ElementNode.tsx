@@ -5,7 +5,7 @@ import { useShallow } from "zustand/react/shallow";
 import { TAG_COLORS } from "@/elements/shared/colors";
 import { elementRegistry } from "@/elements/registry";
 import { useDoc } from "@/state/workspace";
-import { useLod } from "./runtime";
+import { useCanvas, useLod } from "./runtime";
 import { useInteraction, useSelection } from "./stores";
 
 const ZERO: readonly [number, number] = [0, 0];
@@ -22,6 +22,7 @@ export const ElementNode = memo(function ElementNode({ id }: { id: string }) {
   const shift = useInteraction((s) => s.shift.get(id) ?? 0);
   const resize = useInteraction((s) => (s.resize?.id === id ? s.resize.rect : null));
   const lod = useLod();
+  const { readOnly } = useCanvas();
   // Pop in only cards created moments ago (new, pasted, duplicated), not ones scrolled into view or loaded.
   const [fresh] = useState(() => !!el && Date.now() - Date.parse(el.createdAt) < 1200);
   if (!el) return null;
@@ -72,7 +73,7 @@ export const ElementNode = memo(function ElementNode({ id }: { id: string }) {
           ●
         </span>
       )}
-      {handler.capabilities.connectable && !el.locked && lod !== "low" && <ConnectorHandles />}
+      {handler.capabilities.connectable && !el.locked && !readOnly && lod !== "low" && <ConnectorHandles />}
     </div>
   );
 });

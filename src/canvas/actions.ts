@@ -296,7 +296,10 @@ export function connect(rt: CanvasRuntime, fromId: string, toId: string): void {
   bus.dispatch(createConnector({ connector }));
 }
 
-export function updateConnectorStyle(ids: readonly string[], patch: Partial<Pick<ConnectorRecord, "style" | "curved">>): void {
+export function updateConnectorStyle(
+  ids: readonly string[],
+  patch: Partial<Pick<ConnectorRecord, "style" | "curved" | "color" | "width">>,
+): void {
   commit("Edit connector", (d) => {
     for (const id of ids) if (d.connectors[id]) Object.assign(d.connectors[id], patch);
   });

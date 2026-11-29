@@ -32,6 +32,10 @@ export const ProjectBackground = z.object({
 });
 export type ProjectBackground = z.infer<typeof ProjectBackground>;
 
+/** A view-only share link: the snapshot lives in the public "board-shares" bucket under `token`. */
+export const ProjectShare = z.object({ token: z.string().regex(/^[A-Za-z0-9]{20,64}$/), createdAt: z.string() });
+export type ProjectShare = z.infer<typeof ProjectShare>;
+
 export const ProjectRecord = z.object({
   id: z.string(),
   title: z.string().min(1),
@@ -44,6 +48,8 @@ export const ProjectRecord = z.object({
   activeGearProfileId: z.string().nullable(),
   /** Optional so projects saved before backgrounds existed still parse. */
   background: ProjectBackground.nullable().optional(),
+  /** Optional so projects saved before sharing existed still parse. */
+  share: ProjectShare.nullable().optional(),
   ...Timestamps,
 });
 export type ProjectRecord = z.infer<typeof ProjectRecord>;
@@ -89,6 +95,9 @@ export const ConnectorRecord = z.object({
   style: ConnectorStyle,
   curved: z.boolean(),
   label: z.string(),
+  /** Line colour ("none"/missing = default white) and stroke width in px; optional so older connectors still parse. */
+  color: ColorTag.optional(),
+  width: z.number().min(0.5).max(12).optional(),
   createdBy: Actor,
   ...Timestamps,
 });

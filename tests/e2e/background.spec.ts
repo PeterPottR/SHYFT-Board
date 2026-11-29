@@ -8,8 +8,7 @@ async function newProject(page: Page, title: string) {
 }
 
 const layerImg = (page: Page) => page.locator("[data-project-background] img");
-const dimOpacity = (page: Page) =>
-  page.locator("[data-bg-dim]").evaluate((el) => Number((el as HTMLElement).style.opacity));
+const dimOpacity = (page: Page) => page.locator("[data-bg-dim]").evaluate((el) => Number((el as HTMLElement).style.opacity));
 
 /** Drags a range input's thumb from its current value to a fraction of its track, in several moves. */
 async function dragSlider(page: Page, name: string, toFraction: number) {

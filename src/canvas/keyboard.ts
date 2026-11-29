@@ -69,6 +69,8 @@ export function useCanvasKeyboard(rt: CanvasRuntime | null, input: InputControll
       }
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
+      // View-only: just space-pan and the zoom shortcuts.
+      if (rt.readOnly && !(e.key === " " || (e.shiftKey && /^Digit[12]$/.test(e.code)) || (mod && key === "0"))) return;
 
       if (e.key === " " && !e.repeat) {
         e.preventDefault();
@@ -141,7 +143,7 @@ export function useCanvasKeyboard(rt: CanvasRuntime | null, input: InputControll
 
     // Clipboard: native events give synchronous access to files and text.
     const onCopy = (e: ClipboardEvent, cut = false) => {
-      if (isTypingTarget(e.target)) return;
+      if (rt.readOnly || isTypingTarget(e.target)) return;
       const ids = selection.get().ids;
       const text = serializeSelection(ids);
       if (!text) return;
@@ -151,7 +153,7 @@ export function useCanvasKeyboard(rt: CanvasRuntime | null, input: InputControll
     };
     const onCut = (e: ClipboardEvent) => onCopy(e, true);
     const onPaste = (e: ClipboardEvent) => {
-      if (isTypingTarget(e.target)) return;
+      if (rt.readOnly || isTypingTarget(e.target)) return;
       const data = e.clipboardData;
       if (!data) return;
       e.preventDefault();

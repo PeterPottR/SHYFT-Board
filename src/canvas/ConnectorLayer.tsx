@@ -1,5 +1,7 @@
 "use client";
 
+import { TAG_COLORS } from "@/elements/shared/colors";
+
 import { useMemo } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type { ConnectorRecord, ElementRecord } from "@/core/board/records";
@@ -32,10 +34,22 @@ export function ConnectorLayer() {
   return (
     <svg className="pointer-events-none absolute left-0 top-0 overflow-visible" width="1" height="1" style={{ zIndex: 500 }}>
       <defs>
-        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M0,0 L10,5 L0,10 z" fill="var(--fg-muted)" />
-        </marker>
-        <marker id="arrow-sel" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        {/* One arrowhead per line colour; markerUnits=strokeWidth (default) scales it with the line width. */}
+        {Object.entries(LINE_COLORS).map(([tag, fill]) => (
+          <marker
+            key={tag}
+            id={`arrow-${tag}`}
+            viewBox="0 0 10 10"
+            refX="8"
+            refY="5"
+            markerWidth="4"
+            markerHeight="4"
+            orient="auto-start-reverse"
+          >
+            <path d="M0,0 L10,5 L0,10 z" fill={fill} />
+          </marker>
+        ))}
+        <marker id="arrow-sel" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
           <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)" />
         </marker>
       </defs>
@@ -67,6 +81,8 @@ export function ConnectorLayer() {
 
 function ConnectorPath({ c, from, to, selected }: { c: ConnectorRecord; from: Rect; to: Rect; selected: boolean }) {
   const g = connectorGeometry(from, to, c.curved);
+  const tag = c.color ?? "none";
+  const width = c.width ?? DEFAULT_LINE_WIDTH;
   return (
     <g>
       <path
@@ -81,11 +97,11 @@ function ConnectorPath({ c, from, to, selected }: { c: ConnectorRecord; from: Re
       <path
         d={g.d}
         fill="none"
-        stroke={selected ? "var(--accent)" : "var(--fg-muted)"}
-        strokeWidth={selected ? 2.5 : 1.75}
-        strokeDasharray={c.style === "dashed" ? "7 6" : undefined}
+        stroke={selected ? "var(--accent)" : LINE_COLORS[tag]}
+        strokeWidth={width + (selected ? 0.75 : 0)}
+        strokeDasharray={c.style === "dashed" ? `${width * 3.5} ${width * 3}` : undefined}
         strokeLinecap="round"
-        markerEnd={selected ? "url(#arrow-sel)" : "url(#arrow)"}
+        markerEnd={selected ? "url(#arrow-sel)" : `url(#arrow-${tag})`}
       />
       {c.label && (
         <text x={g.mid.x} y={g.mid.y - 6} textAnchor="middle" className="fill-fg-muted text-[12px]">
@@ -95,3 +111,7 @@ function ConnectorPath({ c, from, to, selected }: { c: ConnectorRecord; from: Re
     </g>
   );
 }
+
+export const DEFAULT_LINE_WIDTH = 2;
+/** Default lines are white; tagged lines use the tag palette. */
+export const LINE_COLORS: Record<string, string> = { none: "var(--fg)", ...TAG_COLORS };

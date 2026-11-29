@@ -16,8 +16,18 @@ const cameraKey = (boardId: string) => `shyft-board:camera:${boardId}`;
  * The infinite canvas for one board: a viewport with a single transformed world layer.
  * Cards are DOM nodes, connectors one SVG, all positioned in world space.
  */
-export function CanvasView({ projectId, boardId, children }: { projectId: string; boardId: string; children?: React.ReactNode }) {
-  const [rt] = useState(() => new CanvasRuntime(projectId, boardId));
+export function CanvasView({
+  projectId,
+  boardId,
+  readOnly = false,
+  children,
+}: {
+  projectId: string;
+  boardId: string;
+  readOnly?: boolean;
+  children?: React.ReactNode;
+}) {
+  const [rt] = useState(() => new CanvasRuntime(projectId, boardId, readOnly));
   const viewportRef = useRef<HTMLDivElement>(null);
   const worldRef = useRef<HTMLDivElement>(null);
   const [input, setInput] = useState<InputController | null>(null);
@@ -82,7 +92,7 @@ export function CanvasView({ projectId, boardId, children }: { projectId: string
       <div
         ref={viewportRef}
         data-canvas-viewport
-        className="canvas-surface relative h-full w-full touch-none select-none overflow-hidden"
+        className={`canvas-surface relative h-full w-full touch-none select-none overflow-hidden ${readOnly ? "cursor-grab active:cursor-grabbing" : ""}`}
         style={{
           backgroundColor: "transparent", // page bg or the project mood layer shows through
           backgroundImage: "radial-gradient(circle, oklch(0.9 0.01 22 / 0.08) 1px, transparent 1.2px)",

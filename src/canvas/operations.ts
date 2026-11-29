@@ -54,7 +54,19 @@ export function diffToCommands(before: DocState, after: DocState): Command[] {
     const a = after.connectors[id];
     const b = before.connectors[id];
     if (!b) commands.push(createConnector({ connector: a }));
-    else if (a !== b) commands.push(updateConnector({ id, patch: { style: a.style, curved: a.curved, label: a.label } }));
+    else if (a !== b)
+      commands.push(
+        updateConnector({
+          id,
+          patch: {
+            style: a.style,
+            curved: a.curved,
+            label: a.label,
+            ...(a.color && { color: a.color }),
+            ...(a.width && { width: a.width }),
+          },
+        }),
+      );
   }
   for (const id in before.connectors) {
     const c = before.connectors[id];

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { elementCommands } from "@/core/commands";
 import { authHeaders } from "@/integrations/remote-image/fetch";
+import { useCanvas } from "@/canvas/runtime";
 import { getWorkspace } from "@/state/workspace";
 import { Skeleton } from "../note/View";
 import type { ElementRenderProps } from "../registry";
@@ -54,7 +55,8 @@ function useUnfurl(id: string, c: LinkContent, active: boolean): "idle" | "loadi
 
 export function LinkView({ element, lod, editing }: ElementRenderProps) {
   const c = element.content as LinkContent;
-  const status = useUnfurl(element.id, c, !editing);
+  const { readOnly } = useCanvas();
+  const status = useUnfurl(element.id, c, !editing && !readOnly); // viewers never fetch: metadata ships with the share
   if (editing) {
     return (
       <div className="flex h-full flex-col justify-center gap-2 px-4">

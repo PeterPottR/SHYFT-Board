@@ -116,6 +116,13 @@ export class InputController {
     const target = e.target as Element;
     // Controls inside a card (checklist boxes…) handle their own clicks; the canvas must not capture them.
     if (target.closest("[data-interactive]")) return;
+    if (this.rt.readOnly) {
+      // View-only: every drag (on a card or not) moves the view.
+      this.el.setPointerCapture(e.pointerId);
+      this.mode = { kind: "pan", last: this.local(e) };
+      useInteraction.setState({ panning: true });
+      return;
+    }
     const editing = selection.get().editingId;
     if (editing && target.closest(`[data-el-id="${editing}"]`)) return; // let the text field handle it
     if (editing) selection.edit(null);
@@ -374,6 +381,7 @@ export class InputController {
   }
 
   private dblclick(e: MouseEvent): void {
+    if (this.rt.readOnly) return;
     // Pointer capture retargets the dblclick to the viewport, so hit-test the real element under the cursor.
     const hit = document.elementFromPoint(e.clientX, e.clientY);
     let id = this.elementIdAt(hit);
@@ -410,6 +418,7 @@ export class InputController {
 
   private drop(e: DragEvent): void {
     e.preventDefault();
+    if (this.rt.readOnly) return;
     const dt = e.dataTransfer;
     const files = [...(dt?.files ?? [])];
     if (files.length) return void importImages(this.rt, files, this.world(e));

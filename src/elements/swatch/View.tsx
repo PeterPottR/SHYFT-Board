@@ -1,6 +1,7 @@
 "use client";
 
 import { elementCommands } from "@/core/commands";
+import { useCanvas } from "@/canvas/runtime";
 import { getWorkspace } from "@/state/workspace";
 import type { ElementRenderProps } from "../registry";
 import { EditableText } from "../shared/EditableText";
@@ -10,6 +11,7 @@ const cmd = elementCommands(() => undefined);
 
 /** Full-bleed colour block with a hex + name label; the hex opens the native colour picker. */
 export function SwatchView({ element, lod, editing }: ElementRenderProps) {
+  const { readOnly } = useCanvas();
   const { hex, name } = element.content as SwatchContent;
   const label = contrastLabel(hex);
   const { bus } = getWorkspace();
@@ -26,7 +28,7 @@ export function SwatchView({ element, lod, editing }: ElementRenderProps) {
             <input
               type="color"
               value={hex.toLowerCase()}
-              disabled={element.locked}
+              disabled={element.locked || readOnly}
               aria-label="Swatch colour"
               className="sr-only"
               // A new picker session is a new undo step; drags inside one session merge.

@@ -9,6 +9,7 @@ import { CanvasView } from "@/canvas/CanvasView";
 import { seedPerfBoard } from "@/seed/perf";
 import { ElementToolbar, EmptyBoardHint, SelectionToolbar, ZoomControls } from "./chrome/CanvasChrome";
 import { FullscreenButton } from "./chrome/FullscreenButton";
+import { ShareButton } from "./chrome/SharePanel";
 import { SaveIndicator } from "./chrome/SaveIndicator";
 import { BackgroundButton } from "./chrome/BackgroundPanel";
 import { BackgroundLayer } from "./BackgroundLayer";
@@ -63,6 +64,7 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
             <ProjectTitle project={project} />
             <ProjectStatusSelect project={project} />
             <BackgroundButton projectId={project.id} />
+            <ShareButton projectId={project.id} />
           </>
         ) : (
           <span className="text-fg-faint">…</span>

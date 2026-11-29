@@ -9,6 +9,7 @@ import {
   ElementRecord,
   ProjectBackground,
   ProjectRecord,
+  ProjectShare,
   ProjectStatus,
 } from "../board/records";
 import type { DocState } from "../state";
@@ -52,6 +53,7 @@ export const updateProject = defineCommand({
         coverElementId: z.string().nullable(),
         activeGearProfileId: z.string().nullable(),
         background: ProjectBackground.nullable(),
+        share: ProjectShare.nullable(),
       })
       .partial(),
   }),
@@ -195,7 +197,15 @@ export const updateConnector = defineCommand({
   type: "connector/update",
   schema: z.object({
     id: z.string(),
-    patch: z.object({ style: ConnectorStyle, curved: z.boolean(), label: z.string() }).partial(),
+    patch: z
+      .object({
+        style: ConnectorStyle,
+        curved: z.boolean(),
+        label: z.string(),
+        color: ColorTag,
+        width: z.number().min(0.5).max(12),
+      })
+      .partial(),
   }),
   label: () => "Edit connector",
   apply(draft, { id, patch }, ctx) {

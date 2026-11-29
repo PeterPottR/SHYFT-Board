@@ -26,6 +26,8 @@ export class CanvasRuntime {
   constructor(
     readonly projectId: string,
     readonly boardId: string,
+    /** View-only (shared link): drags pan, nothing can be created or changed. */
+    readonly readOnly = false,
   ) {
     this.camera.subscribe(() => this.scheduleCull());
   }
