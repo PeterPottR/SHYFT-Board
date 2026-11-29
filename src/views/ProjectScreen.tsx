@@ -9,6 +9,8 @@ import { CanvasView } from "@/canvas/CanvasView";
 import { seedPerfBoard } from "@/seed/perf";
 import { ElementToolbar, EmptyBoardHint, SelectionToolbar, ZoomControls } from "./chrome/CanvasChrome";
 import { SaveIndicator } from "./chrome/SaveIndicator";
+import { BackgroundButton } from "./chrome/BackgroundPanel";
+import { BackgroundLayer } from "./BackgroundLayer";
 import { ProjectStatusSelect, ProjectTitle } from "./chrome/ProjectMeta";
 import { Wordmark } from "./chrome/Wordmark";
 import { useGlobalShortcuts } from "./chrome/useGlobalShortcuts";
@@ -59,6 +61,7 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
           <>
             <ProjectTitle project={project} />
             <ProjectStatusSelect project={project} />
+            <BackgroundButton projectId={project.id} />
           </>
         ) : (
           <span className="text-fg-faint">…</span>
@@ -81,7 +84,8 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
           <SaveIndicator />
         </div>
       </header>
-      <main className="relative flex-1 overflow-hidden">
+      <main className="relative flex-1 overflow-hidden bg-bg">
+        {load === "ready" && project && <BackgroundLayer projectId={project.id} />}
         {load === "ready" && project ? (
           <CanvasView key={project.rootBoardId} projectId={project.id} boardId={project.rootBoardId}>
             <SelectionToolbar />

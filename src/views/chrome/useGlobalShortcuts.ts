@@ -13,7 +13,9 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 export function useGlobalShortcuts() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || isTypingTarget(e.target)) return;
+      // Range sliders have no text undo of their own, so ⌘Z there undoes the board edit they made.
+      const range = e.target instanceof HTMLInputElement && e.target.type === "range";
+      if (!(e.metaKey || e.ctrlKey) || (isTypingTarget(e.target) && !range)) return;
       const key = e.key.toLowerCase();
       if (key === "z") {
         e.preventDefault();

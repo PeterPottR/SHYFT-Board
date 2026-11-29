@@ -26,6 +26,8 @@ const paths: Record<string, string> = {
   solid: "M4 12h16",
   back: "M4 4h11v10H4zM9 14v6h11V9h-5M15 17l3 3 3-3",
   front: "M9 10h11v10H9zM4 14V4h10M14 7l-3-3 3-3",
+  background: "M12 4l9 5-9 5-9-5zM3 14l9 5 9-5",
+  close: "M6 6l12 12M18 6L6 18",
 };
 
 export function Icon({ name, size = 18 }: { name: keyof typeof paths | string; size?: number }) {

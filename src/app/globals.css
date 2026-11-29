@@ -219,6 +219,21 @@ body::after {
   transform: scaleX(1);
 }
 
+/* Background panel: drops from the header on desktop, rises as a bottom sheet on phones. */
+.bg-panel {
+  animation: rise 0.42s var(--ease-cine) both;
+}
+@media (min-width: 640px) {
+  .bg-panel {
+    animation: drop-sm 0.32s var(--ease-cine) both;
+  }
+}
+.bg-range {
+  accent-color: var(--accent);
+  height: 18px;
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

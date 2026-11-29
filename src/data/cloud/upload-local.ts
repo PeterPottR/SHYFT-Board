@@ -22,13 +22,16 @@ export async function uploadLocalProjects(
     const snap = await local.loadProject(id);
     if (!snap) continue;
     // Blobs first, so other devices never see an image card whose file is not uploaded yet.
+    const bg = snap.projects[id]?.background;
+    const assetIds: (string | null)[] = bg ? [bg.assetId, bg.thumbId] : [];
     for (const el of Object.values(snap.elements)) {
       if (el.type !== "image") continue;
       const c = el.content as { assetId?: string; thumbId?: string | null };
-      for (const assetId of [c.assetId, c.thumbId]) {
-        const blob = assetId ? await localAssets.get(assetId) : null;
-        if (assetId && blob) await cloud.assets.putWithId(assetId, blob);
-      }
+      assetIds.push(c.assetId ?? null, c.thumbId ?? null);
+    }
+    for (const assetId of assetIds) {
+      const blob = assetId ? await localAssets.get(assetId) : null;
+      if (assetId && blob) await cloud.assets.putWithId(assetId, blob);
     }
     const tracker = new DirtyTracker();
     tracker.addAll(snap);

@@ -19,6 +19,19 @@ export type ProjectStatus = z.infer<typeof ProjectStatus>;
 
 const Timestamps = { createdAt: z.string(), updatedAt: z.string() };
 
+/** Mood image painted behind the board (screen-space, not part of the canvas). */
+export const ProjectBackground = z.object({
+  source: z.literal("asset"),
+  assetId: z.string(),
+  thumbId: z.string().nullable(),
+  blur: z.number().min(0).max(40),
+  dim: z.number().min(0).max(0.9),
+  saturation: z.number().min(0).max(1.5),
+  /** Texture library item it came from (null for uploads). */
+  libraryId: z.string().nullable(),
+});
+export type ProjectBackground = z.infer<typeof ProjectBackground>;
+
 export const ProjectRecord = z.object({
   id: z.string(),
   title: z.string().min(1),
@@ -29,6 +42,8 @@ export const ProjectRecord = z.object({
   coverElementId: z.string().nullable(),
   rootBoardId: z.string(),
   activeGearProfileId: z.string().nullable(),
+  /** Optional so projects saved before backgrounds existed still parse. */
+  background: ProjectBackground.nullable().optional(),
   ...Timestamps,
 });
 export type ProjectRecord = z.infer<typeof ProjectRecord>;

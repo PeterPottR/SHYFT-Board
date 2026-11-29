@@ -84,7 +84,7 @@ export function CanvasView({ projectId, boardId, children }: { projectId: string
         data-canvas-viewport
         className="canvas-surface relative h-full w-full touch-none select-none overflow-hidden"
         style={{
-          backgroundColor: "var(--bg)",
+          backgroundColor: "transparent", // page bg or the project mood layer shows through
           backgroundImage: "radial-gradient(circle, oklch(0.9 0.01 22 / 0.08) 1px, transparent 1.2px)",
           backgroundSize: "var(--grid-size, 24px) var(--grid-size, 24px)",
           backgroundPosition: "var(--grid-x, 0) var(--grid-y, 0)",
