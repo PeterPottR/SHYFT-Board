@@ -4,6 +4,7 @@ const paths: Record<string, string> = {
   checklist: "M4 7l2 2 3.5-3.5M4 15l2 2 3.5-3.5M13 8h7M13 16h7",
   heading: "M6 5v14M18 5v14M6 12h12",
   image: "M4 5h16v14H4zM4 15l4-4 5 5 3-3 4 4M15 9.5a1.5 1.5 0 100-.01",
+  link: "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1",
   column: "M5 4h6v16H5zM13 4h6v10h-6z",
   section: "M3 6h18M3 6v13h18V6M3 6V4h8v2",
   minus: "M5 12h14",

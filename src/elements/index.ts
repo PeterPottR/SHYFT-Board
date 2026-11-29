@@ -6,6 +6,8 @@ import { HeadingElement } from "./heading/model";
 import { HeadingView } from "./heading/View";
 import { ImageElement } from "./image/model";
 import { ImageView } from "./image/View";
+import { LinkElement } from "./link/model";
+import { LinkView } from "./link/View";
 import { NoteElement } from "./note/model";
 import { NoteView } from "./note/View";
 import { elementRegistry } from "./registry";
@@ -29,6 +31,7 @@ export function registerElements() {
     })
     .register(new HeadingElement(), { Render: HeadingView, card: false, shortcut: "h", toolbar: { order: 2, icon: "heading" } })
     .register(new ImageElement(), { Render: ImageView, card: true, shortcut: "i", toolbar: { order: 3, icon: "image" } })
+    .register(new LinkElement(), { Render: LinkView, card: true, shortcut: "l", toolbar: { order: 3.5, icon: "link" } })
     .register(new ColumnElement(), { Render: ColumnView, card: false, shortcut: "c", toolbar: { order: 4, icon: "column" } })
     .register(new SectionElement(), { Render: SectionView, card: false, shortcut: "s", toolbar: { order: 5, icon: "section" } })
     .register(new SwatchElement(), { Render: SwatchView, card: true, shortcut: "k", toolbar: { order: 3.5, icon: "swatch" } });

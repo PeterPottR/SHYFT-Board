@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { elementRegistry } from "@/elements/registry";
 import { getWorkspace } from "@/state/workspace";
 import { imageUrlFromTransfer } from "@/integrations/remote-image/extract";
+import { linkInit } from "@/elements/link/model";
 import { isTypingTarget } from "@/views/chrome/useGlobalShortcuts";
 import {
   bringToFront,
@@ -161,9 +162,11 @@ export function useCanvasKeyboard(rt: CanvasRuntime | null, input: InputControll
       if (!text) return;
       if (pasteSerialized(rt, text, at)) return;
       // A lone pasted image link becomes an image; copied text that merely contains images stays text.
-      const imageUrl = /^https?:\/\/\S+$/.test(text.trim()) ? imageUrlFromTransfer(data) : null;
+      const lone = /^https?:\/\/\S+$/.test(text.trim());
+      const imageUrl = lone ? imageUrlFromTransfer(data) : null;
       if (imageUrl) return void importImageUrl(rt, imageUrl, at);
-      createElementAt(rt, "note", at, { content: { text } });
+      if (lone) createElementAt(rt, "link", at, { ...linkInit(text), avoidOverlap: true });
+      else createElementAt(rt, "note", at, { content: { text } });
       selection.clear();
     };
 
