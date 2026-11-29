@@ -1,6 +1,8 @@
 "use client";
 
 import { imageUrlFromTransfer } from "@/integrations/remote-image/extract";
+import { linkInit } from "@/elements/link/model";
+import { parseVideoUrl } from "@/elements/link/parse";
 import { getWorkspace } from "@/state/workspace";
 import { connect, createElementAt, duplicate, importImageUrl, importImages, lookup, moveCommit, resizeCommit } from "./actions";
 import { clamp, containsRect, inflate, intersects, rectFromPoints, union, type Point, type Rect } from "./geometry";
@@ -411,8 +413,16 @@ export class InputController {
     const dt = e.dataTransfer;
     const files = [...(dt?.files ?? [])];
     if (files.length) return void importImages(this.rt, files, this.world(e));
-    // Dragged from another tab (Pinterest, Google Images…): only the image URL comes along.
-    const url = dt && imageUrlFromTransfer(dt);
-    if (url) void importImageUrl(this.rt, url, this.world(e));
+    if (!dt) return;
+    const link = (dt.getData("text/uri-list").split(/\r?\n/).find((l) => l && !l.startsWith("#")) || dt.getData("text/plain")).trim();
+    const isUrl = /^https?:\/\/\S+$/i.test(link);
+    // Dragged from another tab (Pinterest, Google Images…): only the image URL comes along. Video links are never images.
+    // shortcut: a bare uri-list with no HTML still counts as an image (extension-less CDN images); a web link dragged that way fails import.
+    const url = isUrl && parseVideoUrl(link).kind !== "web" ? null : imageUrlFromTransfer(dt);
+    if (url) return void importImageUrl(this.rt, url, this.world(e));
+    if (isUrl) {
+      createElementAt(this.rt, "link", this.world(e), linkInit(link));
+      selection.clear();
+    }
   }
 }
