@@ -58,10 +58,26 @@ body {
   /* App feel on phones: no rubber-band scroll, no grey tap flash, no long-press callout on the canvas. */
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
+  touch-action: pan-x pan-y; /* no page pinch / double-tap zoom; the canvas owns pinch */
 }
 [data-canvas-viewport] {
   -webkit-touch-callout: none;
+}
+
+/* Handles stay the same size on screen at any zoom (--inv-zoom = 1/zoom, set by the camera). */
+.conn-handle {
+  width: calc(12px * var(--inv-zoom, 1));
+  height: calc(12px * var(--inv-zoom, 1));
+  border-width: calc(2px * var(--inv-zoom, 1));
+}
+/* Fingers need a bigger target than the visible dot. */
+@media (pointer: coarse) {
+  .conn-handle::before,
+  .resize-hit::before {
+    content: "";
+    position: absolute;
+    inset: calc(-12px * var(--inv-zoom, 1));
+  }
 }
 
 /* Film grain, same recipe as the website. Static, fixed, never intercepts input. */

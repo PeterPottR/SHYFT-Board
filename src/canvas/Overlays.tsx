@@ -37,7 +37,7 @@ export function SelectionOverlay() {
       {resizable && !drag && (
         <div
           data-resize-handle={single.id}
-          className="pointer-events-auto absolute cursor-nwse-resize rounded-full border-bg bg-accent shadow"
+          className="resize-hit pointer-events-auto absolute cursor-nwse-resize rounded-full border-bg bg-accent shadow"
           style={{ left: b.x + b.w - 7 * s, top: b.y + b.h - 7 * s, width: 14 * s, height: 14 * s, borderWidth: 2 * s }}
         />
       )}

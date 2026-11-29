@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Bodoni_Moda, Jost } from "next/font/google";
+import { NoPageZoom } from "@/views/NoPageZoom";
 import "./globals.css";
 
 // SHYFT brand type: Jost for UI, Bodoni Moda italic for accent words; display is Helvetica Neue (system stack in CSS).
@@ -32,7 +33,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${jost.variable} ${bodoni.variable} h-full antialiased`}>
-      <body className="min-h-full bg-bg text-fg">{children}</body>
+      <body className="min-h-full bg-bg text-fg">
+        <NoPageZoom />
+        {children}
+      </body>
     </html>
   );
 }

@@ -170,6 +170,7 @@ export class Camera {
       this.surface.style.setProperty("--grid-size", `${grid}px`);
       this.surface.style.setProperty("--grid-x", `${x}px`);
       this.surface.style.setProperty("--grid-y", `${y}px`);
+      this.surface.style.setProperty("--inv-zoom", String(1 / zoom));
     }
   }
 

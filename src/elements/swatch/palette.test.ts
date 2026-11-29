@@ -36,7 +36,14 @@ describe("extractPalette", () => {
   });
 
   it("averages the pixels inside one bucket", () => {
-    expect(extractPalette(pixels([[100, 100, 100, 255, 1], [102, 102, 102, 255, 1]]))).toEqual(["#656565"]);
+    expect(
+      extractPalette(
+        pixels([
+          [100, 100, 100, 255, 1],
+          [102, 102, 102, 255, 1],
+        ]),
+      ),
+    ).toEqual(["#656565"]);
   });
 
   it("handles an empty buffer", () => {

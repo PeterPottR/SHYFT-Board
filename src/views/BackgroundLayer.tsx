@@ -15,9 +15,7 @@ const FADE = "opacity 400ms var(--ease-cine)";
 function scheduleDrop(setLayers: (fn: (ls: Layer[]) => Layer[]) => void, keep: string) {
   setTimeout(
     () =>
-      setLayers((ls) =>
-        ls.find((x) => x.assetId === keep)?.loaded ? ls.filter((x) => x.assetId === keep || !x.loaded) : ls,
-      ),
+      setLayers((ls) => (ls.find((x) => x.assetId === keep)?.loaded ? ls.filter((x) => x.assetId === keep || !x.loaded) : ls)),
     450,
   );
 }

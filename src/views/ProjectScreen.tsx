@@ -8,6 +8,7 @@ import { getWorkspace, useDoc } from "@/state/workspace";
 import { CanvasView } from "@/canvas/CanvasView";
 import { seedPerfBoard } from "@/seed/perf";
 import { ElementToolbar, EmptyBoardHint, SelectionToolbar, ZoomControls } from "./chrome/CanvasChrome";
+import { FullscreenButton } from "./chrome/FullscreenButton";
 import { SaveIndicator } from "./chrome/SaveIndicator";
 import { BackgroundButton } from "./chrome/BackgroundPanel";
 import { BackgroundLayer } from "./BackgroundLayer";
@@ -82,6 +83,7 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
             </button>
           )}
           <SaveIndicator />
+          <FullscreenButton />
         </div>
       </header>
       <main className="relative flex-1 overflow-hidden bg-bg">

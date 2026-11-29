@@ -19,7 +19,8 @@ export function parseVideoUrl(raw: string): { kind: LinkKind; embedId: string | 
   const parts = u.pathname.split("/").filter(Boolean);
 
   if (host === "youtube.com" || host === "youtube-nocookie.com" || host === "music.youtube.com") {
-    const id = parts[0] === "watch" ? u.searchParams.get("v") : ["shorts", "embed", "live", "v"].includes(parts[0]) ? parts[1] : null;
+    const id =
+      parts[0] === "watch" ? u.searchParams.get("v") : ["shorts", "embed", "live", "v"].includes(parts[0]) ? parts[1] : null;
     return id && YT_ID.test(id) ? { kind: "youtube", embedId: id } : web;
   }
   if (host === "youtu.be") return parts[0] && YT_ID.test(parts[0]) ? { kind: "youtube", embedId: parts[0] } : web;
@@ -58,7 +59,11 @@ const decodeEntities = (s: string) =>
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&");
 
-const clean = (s: string | undefined, max: number) => decodeEntities(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+const clean = (s: string | undefined, max: number) =>
+  decodeEntities(s ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
 
 /** og:* / twitter:* / <title> from a page's HTML. Relative images become absolute; only https images are kept. */
 export function parseHtmlMeta(html: string, pageUrl: string): PageMeta {

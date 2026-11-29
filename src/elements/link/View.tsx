@@ -62,13 +62,13 @@ export function LinkView({ element, lod, editing }: ElementRenderProps) {
         {/* EditableText fills its parent's height; keep it one line tall. */}
         <div className="h-6">
           <EditableText
-          elementId={element.id}
-          field="url"
-          value={c.url}
-          multiline={false}
-          className="text-[14px] text-fg"
-          placeholder="Paste a YouTube, Vimeo or web link"
-          removeIfEmpty
+            elementId={element.id}
+            field="url"
+            value={c.url}
+            multiline={false}
+            className="text-[14px] text-fg"
+            placeholder="Paste a YouTube, Vimeo or web link"
+            removeIfEmpty
           />
         </div>
       </div>
@@ -77,7 +77,8 @@ export function LinkView({ element, lod, editing }: ElementRenderProps) {
   if (lod === "low") return <Skeleton lines={3} />;
   const { kind, embedId } = parseVideoUrl(c.url);
   const meta = c.fetchedFor === c.url.trim() ? c : null;
-  if (kind !== "web" && embedId) return <VideoCard kind={kind} embedId={embedId} c={c} meta={meta} loading={status === "loading"} />;
+  if (kind !== "web" && embedId)
+    return <VideoCard kind={kind} embedId={embedId} c={c} meta={meta} loading={status === "loading"} />;
   return <WebCard c={c} meta={meta} loading={status === "loading"} />;
 }
 

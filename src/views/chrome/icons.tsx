@@ -28,9 +28,12 @@ const paths: Record<string, string> = {
   back: "M4 4h11v10H4zM9 14v6h11V9h-5M15 17l3 3 3-3",
   front: "M9 10h11v10H9zM4 14V4h10M14 7l-3-3 3-3",
   swatch: "M6 4h12v16H6zM6 15h12M9 18h4",
-  palette: "M12 4a8 8 0 100 16c1.2 0 1.6-.9 1.1-1.8-.6-1.1.1-2.2 1.3-2.2H17a3 3 0 003-3c0-5-3.6-9-8-9zM7.5 11.5h.01M10 7.5h.01M14.5 7.5h.01",
+  palette:
+    "M12 4a8 8 0 100 16c1.2 0 1.6-.9 1.1-1.8-.6-1.1.1-2.2 1.3-2.2H17a3 3 0 003-3c0-5-3.6-9-8-9zM7.5 11.5h.01M10 7.5h.01M14.5 7.5h.01",
   background: "M12 4l9 5-9 5-9-5zM3 14l9 5 9-5",
   close: "M6 6l12 12M18 6L6 18",
+  expand: "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5",
+  collapse: "M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5",
 };
 
 export function Icon({ name, size = 18 }: { name: keyof typeof paths | string; size?: number }) {

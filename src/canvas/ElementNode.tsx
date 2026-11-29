@@ -80,13 +80,14 @@ export const ElementNode = memo(function ElementNode({ id }: { id: string }) {
 /** Edge dots that start a connector drag; shown on hover via CSS, no React state. */
 function ConnectorHandles() {
   const dot =
-    "conn-handle absolute h-3 w-3 rounded-full border-2 border-bg bg-accent opacity-0 transition-[opacity,scale] duration-200 group-hover:opacity-100 hover:scale-125";
+    "conn-handle absolute rounded-full border-bg bg-accent opacity-0 transition-[opacity,scale] duration-200 group-hover:opacity-100 hover:scale-125 cursor-crosshair";
+  const off = "calc(-6px * var(--inv-zoom, 1))";
   return (
     <>
-      <span data-conn-handle className={`${dot} -top-1.5 left-1/2 -translate-x-1/2 cursor-crosshair`} />
-      <span data-conn-handle className={`${dot} -bottom-1.5 left-1/2 -translate-x-1/2 cursor-crosshair`} />
-      <span data-conn-handle className={`${dot} -left-1.5 top-1/2 -translate-y-1/2 cursor-crosshair`} />
-      <span data-conn-handle className={`${dot} -right-1.5 top-1/2 -translate-y-1/2 cursor-crosshair`} />
+      <span data-conn-handle className={`${dot} left-1/2 -translate-x-1/2`} style={{ top: off }} />
+      <span data-conn-handle className={`${dot} left-1/2 -translate-x-1/2`} style={{ bottom: off }} />
+      <span data-conn-handle className={`${dot} top-1/2 -translate-y-1/2`} style={{ left: off }} />
+      <span data-conn-handle className={`${dot} top-1/2 -translate-y-1/2`} style={{ right: off }} />
     </>
   );
 }

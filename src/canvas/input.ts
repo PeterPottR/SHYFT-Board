@@ -414,7 +414,12 @@ export class InputController {
     const files = [...(dt?.files ?? [])];
     if (files.length) return void importImages(this.rt, files, this.world(e));
     if (!dt) return;
-    const link = (dt.getData("text/uri-list").split(/\r?\n/).find((l) => l && !l.startsWith("#")) || dt.getData("text/plain")).trim();
+    const link = (
+      dt
+        .getData("text/uri-list")
+        .split(/\r?\n/)
+        .find((l) => l && !l.startsWith("#")) || dt.getData("text/plain")
+    ).trim();
     const isUrl = /^https?:\/\/\S+$/i.test(link);
     // Dragged from another tab (Pinterest, Google Images…): only the image URL comes along. Video links are never images.
     // shortcut: a bare uri-list with no HTML still counts as an image (extension-less CDN images); a web link dragged that way fails import.
