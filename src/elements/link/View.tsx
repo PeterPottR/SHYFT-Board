@@ -7,7 +7,7 @@ import { getWorkspace } from "@/state/workspace";
 import { Skeleton } from "../note/View";
 import type { ElementRenderProps } from "../registry";
 import { EditableText } from "../shared/EditableText";
-import type { LinkContent } from "./model";
+import { VIDEO_LINK_SIZE, WEB_LINK_SIZE, type LinkContent } from "./model";
 import { hostOf, parseVideoUrl, UnfurlResult } from "./parse";
 
 const cmd = elementCommands(() => undefined);
@@ -30,7 +30,17 @@ function useUnfurl(id: string, c: LinkContent, active: boolean): "idle" | "loadi
         if (!res.ok) throw new Error(`Unfurl ${res.status}`);
         const meta = UnfurlResult.parse(await res.json());
         const { bus } = getWorkspace();
-        if (bus.state.elements[id]) bus.dispatch(cmd.updateContent({ id, content: { ...meta, fetchedFor: url } }), { history: false });
+        const el = bus.state.elements[id];
+        if (!el) return;
+        // A card made empty (toolbar / L) has the web size; a video link gets the 16:9 video size instead.
+        const toVideo = meta.kind !== "web" && !el.parentId && el.w === WEB_LINK_SIZE.w && el.h === WEB_LINK_SIZE.h;
+        bus.dispatch(
+          [
+            cmd.updateContent({ id, content: { ...meta, fetchedFor: url } }),
+            ...(toVideo ? [cmd.updateElements({ updates: [{ id, patch: { ...VIDEO_LINK_SIZE } }] })] : []),
+          ],
+          { history: false },
+        );
       } catch (err) {
         console.warn("Link preview failed", url, err);
         failed.add(key);
