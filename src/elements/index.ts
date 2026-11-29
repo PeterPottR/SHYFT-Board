@@ -11,6 +11,8 @@ import { NoteView } from "./note/View";
 import { elementRegistry } from "./registry";
 import { SectionElement } from "./section/model";
 import { SectionView } from "./section/View";
+import { SwatchElement } from "./swatch/model";
+import { SwatchView } from "./swatch/View";
 
 /** Every element type registers here. Adding a type never touches src/canvas. */
 let registered = false;
@@ -28,5 +30,6 @@ export function registerElements() {
     .register(new HeadingElement(), { Render: HeadingView, card: false, shortcut: "h", toolbar: { order: 2, icon: "heading" } })
     .register(new ImageElement(), { Render: ImageView, card: true, shortcut: "i", toolbar: { order: 3, icon: "image" } })
     .register(new ColumnElement(), { Render: ColumnView, card: false, shortcut: "c", toolbar: { order: 4, icon: "column" } })
-    .register(new SectionElement(), { Render: SectionView, card: false, shortcut: "s", toolbar: { order: 5, icon: "section" } });
+    .register(new SectionElement(), { Render: SectionView, card: false, shortcut: "s", toolbar: { order: 5, icon: "section" } })
+    .register(new SwatchElement(), { Render: SwatchView, card: true, shortcut: "k", toolbar: { order: 3.5, icon: "swatch" } });
 }

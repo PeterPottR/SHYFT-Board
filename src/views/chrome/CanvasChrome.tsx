@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { useShallow } from "zustand/react/shallow";
 import {
   arrange,
   bringToFront,
@@ -15,9 +17,10 @@ import {
 } from "@/canvas/actions";
 import { openImagePicker, viewCenter, zoomToFit } from "@/canvas/keyboard";
 import { useCanvas, useZoom } from "@/canvas/runtime";
-import { useSelection } from "@/canvas/stores";
+import { selection, useSelection } from "@/canvas/stores";
 import type { ColorTag } from "@/core/board/records";
-import { TAG_COLORS } from "@/elements/shared/colors";
+import { TAG_COLORS, TEXT_COLORS, supportsTextColor } from "@/elements/shared/colors";
+import { paletteFromImage } from "@/elements/swatch/extract";
 import { elementRegistry } from "@/elements/registry";
 import { elementCommands } from "@/core/commands";
 import { getWorkspace, useDoc } from "@/state/workspace";
@@ -175,20 +178,8 @@ export function SelectionToolbar() {
         selected
       </span>
       <Divider />
-      {COLORS.map((c) => (
-        <button
-          key={c}
-          title={c === "none" ? "No colour" : c}
-          onClick={() => setColor(ids, c)}
-          className="group grid h-7 w-6 place-items-center"
-          aria-label={`Colour ${c}`}
-        >
-          <span
-            className="h-3.5 w-3.5 rounded-full border border-white/20 transition-transform duration-200 ease-cine group-hover:scale-125"
-            style={{ background: c === "none" ? "transparent" : TAG_COLORS[c] }}
-          />
-        </button>
-      ))}
+      <ColourSwatches ids={ids} />
+      <ExtractPalette ids={ids} />
       {ids.length > 1 && (
         <>
           <Divider />
@@ -274,6 +265,88 @@ function HeadingLevel({ ids }: { ids: readonly string[] }) {
         </button>
       ))}
       <Divider />
+    </>
+  );
+}
+
+/**
+ * Colour row: applies the card's tag colour, or (with "A" pressed) the text colour of every selected
+ * note / heading / checklist as one undoable step. Types without text colour are skipped.
+ */
+function ColourSwatches({ ids }: { ids: readonly string[] }) {
+  const [textMode, setTextMode] = useState(false);
+  const textIds = useDoc(useShallow((s) => ids.filter((id) => s.elements[id] && supportsTextColor(s.elements[id].type))));
+  const text = textMode && textIds.length > 0;
+  const apply = (c: ColorTag) => {
+    if (!text) return setColor(ids, c);
+    getWorkspace().bus.dispatch(
+      textIds.map((id) => contentCommands.updateContent({ id, content: { textColor: c } })),
+      { label: "Set text colour" },
+    );
+  };
+  return (
+    <>
+      {textIds.length > 0 && (
+        <button
+          aria-label="Text colour"
+          aria-pressed={text}
+          title={text ? "Colouring text (click for card colour)" : "Colour text instead of the card"}
+          onClick={() => setTextMode(!text)}
+          className={`${iconBtn} font-display text-[15px] font-bold ${text ? "bg-bg-elev-2 text-fg underline decoration-accent decoration-2 underline-offset-4" : ""}`}
+        >
+          A
+        </button>
+      )}
+      {COLORS.map((c) => (
+        <button
+          key={c}
+          title={c === "none" ? (text ? "Default text" : "No colour") : c}
+          onClick={() => apply(c)}
+          className="group grid h-7 w-6 place-items-center"
+          aria-label={`${text ? "Text colour" : "Colour"} ${c}`}
+        >
+          {text ? (
+            <span
+              className="text-[13px] font-bold leading-none transition-transform duration-200 ease-cine group-hover:scale-125"
+              style={{ color: c === "none" ? "var(--fg)" : TEXT_COLORS[c] }}
+            >
+              A
+            </span>
+          ) : (
+            <span
+              className="h-3.5 w-3.5 rounded-full border border-white/20 transition-transform duration-200 ease-cine group-hover:scale-125"
+              style={{ background: c === "none" ? "transparent" : TAG_COLORS[c] }}
+            />
+          )}
+        </button>
+      ))}
+    </>
+  );
+}
+
+/** "Extract palette": shown when exactly one image is selected; adds its 5 dominant colours as swatches below it. */
+function ExtractPalette({ ids }: { ids: readonly string[] }) {
+  const image = useDoc((s) => ids.length === 1 && s.elements[ids[0]]?.type === "image");
+  const [busy, setBusy] = useState(false);
+  if (!image) return null;
+  return (
+    <>
+      <Divider />
+      <button
+        className={iconBtn}
+        title="Extract palette"
+        aria-label="Extract palette"
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          paletteFromImage(ids[0])
+            .then((created) => created.length && selection.select(created))
+            .catch((err) => console.error("Palette extraction failed", err))
+            .finally(() => setBusy(false));
+        }}
+      >
+        <Icon name="palette" size={16} />
+      </button>
     </>
   );
 }

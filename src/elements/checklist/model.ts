@@ -1,9 +1,13 @@
 import { z } from "zod";
 import { BoardElement } from "@/core/board/BoardElement";
-import type { ElementRecord } from "@/core/board/records";
+import { ColorTag, type ElementRecord } from "@/core/board/records";
 
 /** One item per line of `text`; `done[i]` is the tick state of line i (kept by position when lines change). */
-export const ChecklistContent = z.object({ text: z.string(), done: z.array(z.boolean()) });
+export const ChecklistContent = z.object({
+  text: z.string(),
+  done: z.array(z.boolean()),
+  textColor: ColorTag.optional(),
+});
 export type ChecklistContent = z.infer<typeof ChecklistContent>;
 
 export const checklistItems = (c: ChecklistContent) =>
