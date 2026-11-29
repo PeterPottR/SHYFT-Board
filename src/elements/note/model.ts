@@ -1,10 +1,12 @@
 import { z } from "zod";
 import { BoardElement } from "@/core/board/BoardElement";
-import type { ElementRecord } from "@/core/board/records";
+import { ColorTag, type ElementRecord } from "@/core/board/records";
 
 export const NoteContent = z.object({
   /** Plain text with line breaks. TODO(phase-3): TipTap rich text (bold, lists, checklists). */
   text: z.string(),
+  /** Optional so records saved before text colours still validate; missing / "none" = default text. */
+  textColor: ColorTag.optional(),
 });
 export type NoteContent = z.infer<typeof NoteContent>;
 

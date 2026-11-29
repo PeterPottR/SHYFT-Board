@@ -1,14 +1,18 @@
 "use client";
 
 import type { ElementRenderProps } from "../registry";
+import { textColorCss } from "../shared/colors";
 import { EditableText } from "../shared/EditableText";
 import type { NoteContent } from "./model";
 
 export function NoteView({ element, lod, editing }: ElementRenderProps) {
-  const { text } = element.content as NoteContent;
+  const { text, textColor } = element.content as NoteContent;
   if (lod === "low" && !editing) return <Skeleton lines={Math.min(6, Math.ceil(text.length / 40) || 1)} />;
   return (
-    <div className="h-full overflow-hidden px-4 py-3 text-[14px] leading-[1.45] text-fg">
+    <div
+      className="h-full overflow-hidden px-4 py-3 text-[14px] leading-[1.45] text-fg"
+      style={{ color: textColorCss(textColor) }}
+    >
       {editing ? (
         <EditableText elementId={element.id} field="text" value={text} placeholder="Write a note…" autoGrow removeIfEmpty />
       ) : text ? (

@@ -4,6 +4,7 @@ import { elementCommands } from "@/core/commands";
 import { getWorkspace } from "@/state/workspace";
 import { Skeleton } from "../note/View";
 import type { ElementRenderProps } from "../registry";
+import { textColorCss } from "../shared/colors";
 import { EditableText } from "../shared/EditableText";
 import type { ChecklistContent } from "./model";
 
@@ -16,7 +17,10 @@ export function ChecklistView({ element, lod, editing }: ElementRenderProps) {
   if (lod === "low" && !editing) return <Skeleton lines={Math.min(6, lines.length)} />;
   if (editing) {
     return (
-      <div className="h-full overflow-hidden px-4 py-3 text-[14px] leading-[1.6] text-fg">
+      <div
+        className="h-full overflow-hidden px-4 py-3 text-[14px] leading-[1.6] text-fg"
+        style={{ color: textColorCss(c.textColor) }}
+      >
         <EditableText
           elementId={element.id}
           field="text"
@@ -71,6 +75,7 @@ export function ChecklistView({ element, lod, editing }: ElementRenderProps) {
               </button>
               <span
                 className={`break-words transition-colors duration-200 ${it.done ? "text-fg-faint line-through" : "text-fg"}`}
+                style={it.done ? undefined : { color: textColorCss(c.textColor) }}
               >
                 {it.text}
               </span>

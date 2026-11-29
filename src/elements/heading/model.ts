@@ -1,8 +1,12 @@
 import { z } from "zod";
 import { BoardElement } from "@/core/board/BoardElement";
-import type { ElementRecord } from "@/core/board/records";
+import { ColorTag, type ElementRecord } from "@/core/board/records";
 
-export const HeadingContent = z.object({ text: z.string(), level: z.union([z.literal(1), z.literal(2)]) });
+export const HeadingContent = z.object({
+  text: z.string(),
+  level: z.union([z.literal(1), z.literal(2)]),
+  textColor: ColorTag.optional(),
+});
 export type HeadingContent = z.infer<typeof HeadingContent>;
 
 export class HeadingElement extends BoardElement<HeadingContent> {
