@@ -20,7 +20,9 @@ import {
   serializeSelection,
   toggleLock,
 } from "./actions";
+import { MIN_ZOOM } from "./camera";
 import { union } from "./geometry";
+import { fitCamera, initialCamera } from "./initialView";
 import type { InputController } from "./input";
 import type { CanvasRuntime } from "./runtime";
 import { selection } from "./stores";
@@ -36,8 +38,24 @@ export function zoomToFit(rt: CanvasRuntime, ids?: readonly string[]) {
     ? ids.map((id) => state.elements[id]).filter(Boolean)
     : [...rt.index.ids()].map((id) => state.elements[id]);
   const box = union(list);
-  if (box) void rt.camera.flyToRect(box, { maxZoom: ids?.length ? 2 : 1, padding: 112 }); // clear of the bottom toolbar
+  if (box) void rt.camera.flyTo(fitCamera(rt.camera.viewportSize, box, MIN_ZOOM, ids?.length ? 2 : 1));
 }
+
+/** Readable opening camera for a board without a saved camera (see `initialCamera`). */
+export function openingCamera(rt: CanvasRuntime) {
+  const state = getWorkspace().bus.state;
+  const els = [...rt.index.ids()].map((id) => state.elements[id]).filter(Boolean);
+  const top = els.filter((e) => !e.parentId);
+  return initialCamera(
+    rt.camera.viewportSize,
+    els,
+    top.filter((e) => e.type === "section"),
+    top.filter((e) => e.type === "heading"),
+  );
+}
+
+/** Window events other chrome listens for (cross-track contract). */
+export const openShortcuts = () => window.dispatchEvent(new Event("shyft:open-shortcuts"));
 
 export function openImagePicker(rt: CanvasRuntime) {
   const input = document.createElement("input");
@@ -69,6 +87,10 @@ export function useCanvasKeyboard(rt: CanvasRuntime | null, input: InputControll
       }
       const mod = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
+      if (e.key === "?" && !mod) {
+        e.preventDefault();
+        return openShortcuts();
+      }
       // View-only: just space-pan and the zoom shortcuts.
       if (rt.readOnly && !(e.key === " " || (e.shiftKey && /^Digit[12]$/.test(e.code)) || (mod && key === "0"))) return;
 
@@ -134,7 +156,7 @@ export function useCanvasKeyboard(rt: CanvasRuntime | null, input: InputControll
         const inside =
           r && lastPointer.x >= r.left && lastPointer.x <= r.right && lastPointer.y >= r.top && lastPointer.y <= r.bottom;
         const at = inside ? rt.camera.screenToWorld({ x: lastPointer.x - r.left, y: lastPointer.y - r.top }) : viewCenter(rt);
-        createElementAt(rt, type.handler.type, at, { avoidOverlap: !inside });
+        createElementAt(rt, type.handler.type, at, { avoidOverlap: true });
       }
     };
     const onKeyUp = (e: KeyboardEvent) => {

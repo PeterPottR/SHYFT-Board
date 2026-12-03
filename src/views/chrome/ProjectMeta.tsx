@@ -53,7 +53,7 @@ export function ProjectStatusSelect({ project }: { project: ProjectRecord }) {
           updateProject({ id: project.id, patch: { status: e.target.value as ProjectRecord["status"] } }),
         )
       }
-      className="label-caps hidden cursor-pointer rounded-[4px] border border-border bg-bg py-1 pl-2 pr-1 text-fg-muted outline-none transition-colors hover:border-border-strong hover:text-fg sm:block"
+      className="label-caps cursor-pointer rounded-[4px] border border-border bg-bg py-1 pl-2 pr-1 text-fg-muted outline-none transition-colors hover:border-border-strong hover:text-fg"
     >
       {ProjectStatus.options.map((s) => (
         <option key={s} value={s}>

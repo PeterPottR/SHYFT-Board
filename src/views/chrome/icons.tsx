@@ -14,6 +14,8 @@ const paths: Record<string, string> = {
   unlock: "M7 11V8a5 5 0 019.6-2M5 11h14v9H5z",
   trash: "M5 7h14M10 7V5h4v2M7 7l1 13h8l1-13",
   copy: "M8 8h11v11H8zM5 16V5h11",
+  film: "M4 5h16v14H4zM8 5v14M16 5v14M4 9h4M4 15h4M16 9h4M16 15h4",
+  more: "M6 12h.01M12 12h.01M18 12h.01",
   alignLeft: "M4 4v16M8 7h10v4H8zM8 14h6v4H8z",
   alignCenter: "M12 4v16M6 7h12v4H6zM9 14h6v4H9z",
   alignRight: "M20 4v16M6 7h10v4H6zM10 14h6v4h-6z",

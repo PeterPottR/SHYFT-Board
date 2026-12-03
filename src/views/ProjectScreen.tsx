@@ -9,6 +9,8 @@ import { CanvasView } from "@/canvas/CanvasView";
 import { seedPerfBoard } from "@/seed/perf";
 import { ElementToolbar, EmptyBoardHint, SelectionToolbar, ZoomControls } from "./chrome/CanvasChrome";
 import { FullscreenButton } from "./chrome/FullscreenButton";
+import { Hints } from "./chrome/Hints";
+import { Icon } from "./chrome/icons";
 import { ShareButton } from "./chrome/SharePanel";
 import { SaveIndicator } from "./chrome/SaveIndicator";
 import { BackgroundButton } from "./chrome/BackgroundPanel";
@@ -24,6 +26,7 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
   const [load, setLoad] = useState<LoadState>("loading");
   const project = useDoc((s) => s.projects[projectId]);
   const [seeding, setSeeding] = useState<string | null>(null);
+  const [moreOpen, setMoreOpen] = useState(false);
   useGlobalShortcuts();
   useLiveProject(projectId, load === "ready");
 
@@ -56,20 +59,32 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="anim-drop-sm relative z-10 box-content flex h-12 items-center pt-[env(safe-area-inset-top)] gap-4 border-b border-border bg-bg px-4 text-sm">
+      <header className="anim-drop-sm relative z-10 box-content flex h-12 items-center pt-[env(safe-area-inset-top)] gap-4 border-b border-border bg-bg px-4 text-sm max-sm:gap-2 max-sm:px-3">
         <Wordmark compact />
-        <span className="h-4 w-px bg-border-strong" />
+        <span className="h-4 w-px shrink-0 bg-border-strong max-sm:hidden" />
         {project ? (
           <>
             <ProjectTitle project={project} />
-            <ProjectStatusSelect project={project} />
-            <BackgroundButton projectId={project.id} />
+            {/* Phones: status and background live in the ⋯ row below, so the title keeps its room. */}
+            <span className="contents max-sm:hidden">
+              <ProjectStatusSelect project={project} />
+              <BackgroundButton projectId={project.id} />
+            </span>
             <ShareButton projectId={project.id} />
+            <button
+              onClick={() => setMoreOpen((o) => !o)}
+              aria-expanded={moreOpen}
+              aria-label="Project options"
+              title="Project options"
+              className={`grid h-11 w-9 shrink-0 place-items-center rounded-[4px] text-fg-muted sm:hidden ${moreOpen ? "bg-bg-elev-2 text-fg" : ""}`}
+            >
+              <Icon name="more" size={20} />
+            </button>
           </>
         ) : (
           <span className="text-fg-faint">…</span>
         )}
-        <div className="ml-auto flex items-center gap-4">
+        <div className="ml-auto flex shrink-0 items-center gap-4 max-sm:gap-2 max-sm:[&_[role=status]]:sr-only">
           {process.env.NODE_ENV !== "production" && project && (
             <button
               className="label-caps text-fg-faint transition-colors hover:text-fg"
@@ -88,11 +103,18 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
           <FullscreenButton />
         </div>
       </header>
+      {project && moreOpen && (
+        <div className="anim-drop-sm relative z-10 flex items-center gap-3 border-b border-border bg-bg px-3 py-2 sm:hidden">
+          <ProjectStatusSelect project={project} />
+          <BackgroundButton projectId={project.id} />
+        </div>
+      )}
       <main className="relative flex-1 overflow-hidden bg-bg">
         {load === "ready" && project && <BackgroundLayer projectId={project.id} />}
         {load === "ready" && project ? (
           <CanvasView key={project.rootBoardId} projectId={project.id} boardId={project.rootBoardId}>
             <SelectionToolbar />
+            <Hints />
             <ElementToolbar />
             <ZoomControls />
             <EmptyBoardHint boardId={project.rootBoardId} />
