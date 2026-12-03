@@ -10,6 +10,7 @@ import { seedPerfBoard } from "@/seed/perf";
 import { ElementToolbar, EmptyBoardHint, SelectionToolbar, ZoomControls } from "./chrome/CanvasChrome";
 import { FullscreenButton } from "./chrome/FullscreenButton";
 import { Hints } from "./chrome/Hints";
+import { FilmHud } from "./chrome/FilmHud";
 import { Icon } from "./chrome/icons";
 import { ShareButton } from "./chrome/SharePanel";
 import { SaveIndicator } from "./chrome/SaveIndicator";
@@ -117,6 +118,7 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
           <CanvasView key={project.rootBoardId} projectId={project.id} boardId={project.rootBoardId}>
             <SelectionToolbar />
             <Hints />
+            <FilmHud />
             <ElementToolbar />
             <ZoomControls />
             <EmptyBoardHint boardId={project.rootBoardId} />
