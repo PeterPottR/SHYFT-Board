@@ -20,6 +20,9 @@ function groups(readOnly: boolean): [string, Row[]][] {
     [`${shift}1`, "Fit all"],
     [`${shift}2`, "Fit selection"],
     [`${mod}0`, "Zoom to 100 %"],
+    [`${mod}K`, "Command palette"],
+    ["→ / Space", "Next slide (presenting)"],
+    ["Esc", "Exit presenting"],
     ["?", "This sheet"],
   ];
   if (readOnly) return [["Navigate", navigate]];
