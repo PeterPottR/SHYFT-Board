@@ -419,9 +419,9 @@ export async function importImages(
   files: readonly File[],
   at: Point,
   onProgress?: (done: number, total: number) => void,
-): Promise<void> {
+): Promise<string[]> {
   const images = files.filter((f) => f.type.startsWith("image/"));
-  if (!images.length) return;
+  if (!images.length) return [];
   const { assets } = getWorkspace();
   const created: string[] = [];
   let x = at.x;
@@ -446,13 +446,15 @@ export async function importImages(
     onProgress?.(++done, images.length);
   }
   selection.select(created);
+  return created;
 }
 
 /** Imports an image dragged or pasted from another web page (by URL). */
-export async function importImageUrl(rt: CanvasRuntime, url: string, at: Point): Promise<void> {
+export async function importImageUrl(rt: CanvasRuntime, url: string, at: Point): Promise<string[]> {
   try {
-    await importImages(rt, [await fetchRemoteImage(url)], at);
+    return await importImages(rt, [await fetchRemoteImage(url)], at);
   } catch (err) {
     console.error(err);
+    return [];
   }
 }

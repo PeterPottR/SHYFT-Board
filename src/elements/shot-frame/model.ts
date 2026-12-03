@@ -6,7 +6,7 @@ import { ASPECTS, GUIDES, hfov } from "./optics";
 
 /**
  * Storyboard frame with real framing. Standalone for now (linking to `ShotRecord` is phase 4).
- * The music timeline reads `number`, `durationSec`, `size` and `lensMm` duck-typed: keep those names.
+ * The timeline reads `number`, `durationSec`, `size` and `lensMm` duck-typed: keep those names.
  */
 export const ShotFrameContent = z.object({
   number: z.string().default("1"),

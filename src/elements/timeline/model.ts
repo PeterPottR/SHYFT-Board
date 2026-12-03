@@ -1,45 +1,56 @@
 import { z } from "zod";
 import { BoardElement, type AIContextHelpers } from "@/core/board/BoardElement";
 import type { ElementRecord } from "@/core/board/records";
-import { beatsToSec, coverage, fmtRuntime, sectionRanges } from "./timing";
+import { coverage, fmtRuntime, fmtSec, fromBeatContent, sectionRanges } from "./timing";
 
-export const TimelineSection = z.object({ id: z.string(), label: z.string(), bars: z.number().int().min(1).max(512) });
+export const TimelineSection = z.object({ id: z.string(), label: z.string(), sec: z.number().min(0.5).max(36000) });
 export type TimelineSection = z.infer<typeof TimelineSection>;
 
+/** A board card (image, shot frame, note…) placed on the picture track. Times in seconds. */
 export const TimelineClip = z.object({
   id: z.string(),
   elementId: z.string(),
-  startBeat: z.number().min(0),
-  lenBeats: z.number().positive(),
+  start: z.number().min(0),
+  len: z.number().positive(),
 });
 export type TimelineClip = z.infer<typeof TimelineClip>;
 
+/** Free text on the idea track under the picture: music cues, sound, VO, anything to brainstorm against the cut. */
+export const TimelineNote = z.object({
+  id: z.string(),
+  text: z.string(),
+  start: z.number().min(0),
+  len: z.number().positive(),
+});
+export type TimelineNote = z.infer<typeof TimelineNote>;
+
 const DEFAULT_SECTIONS: TimelineSection[] = [
-  { id: "s1", label: "Intro", bars: 4 },
-  { id: "s2", label: "Verse", bars: 8 },
-  { id: "s3", label: "Chorus", bars: 8 },
-  { id: "s4", label: "Verse", bars: 8 },
-  { id: "s5", label: "Chorus", bars: 8 },
-  { id: "s6", label: "Outro", bars: 4 },
+  { id: "s1", label: "Hook", sec: 5 },
+  { id: "s2", label: "Setup", sec: 15 },
+  { id: "s3", label: "Build", sec: 20 },
+  { id: "s4", label: "Payoff", sec: 15 },
+  { id: "s5", label: "End card", sec: 5 },
 ];
 
-/** Song structure at a tempo, with board cards placed on it as beat-snapped clips. */
-export const TimelineContent = z.object({
-  title: z.string().default("Track"),
-  bpm: z.number().min(30).max(300).default(120),
-  beatsPerBar: z.number().int().min(1).max(12).default(4),
-  sections: z.array(TimelineSection).default(() => DEFAULT_SECTIONS.map((s) => ({ ...s }))),
-  clips: z.array(TimelineClip).default([]),
-});
+/** The edit at a glance: story beats as sections, cards as clips, a free idea track below. */
+export const TimelineContent = z.preprocess(
+  fromBeatContent,
+  z.object({
+    title: z.string().default("Edit"),
+    sections: z.array(TimelineSection).default(() => DEFAULT_SECTIONS.map((s) => ({ ...s }))),
+    clips: z.array(TimelineClip).default([]),
+    notes: z.array(TimelineNote).default([]),
+  }),
+);
 export type TimelineContent = z.infer<typeof TimelineContent>;
 
-export const totalBeats = (c: TimelineContent) => c.sections.reduce((n, s) => n + s.bars, 0) * c.beatsPerBar;
+export const totalSec = (c: TimelineContent) => c.sections.reduce((n, s) => n + s.sec, 0);
 
 export class TimelineElement extends BoardElement<TimelineContent> {
   readonly type = "timeline";
   readonly label = "Timeline";
   readonly contentSchema = TimelineContent;
-  readonly defaultSize = { w: 960, h: 248 };
+  readonly defaultSize = { w: 960, h: 300 };
   readonly capabilities = {
     resizable: true,
     aspectLocked: false,
@@ -53,12 +64,14 @@ export class TimelineElement extends BoardElement<TimelineContent> {
   }
   toAIContext(el: ElementRecord<TimelineContent>, helpers: AIContextHelpers) {
     const c = el.content;
-    const ranges = sectionRanges(c.sections, c.beatsPerBar);
-    const secs = ranges.map((r) => `${r.label} ${r.bars} bars (${Math.round(coverage(c.clips, r).pct)}% covered)`).join(", ");
-    const clips = c.clips.map((k) => `${helpers.ref(k.elementId)}@${k.startBeat}+${k.lenBeats}`).join(" ");
-    return `Timeline "${c.title}": ${c.bpm} BPM, ${c.beatsPerBar}/4, runtime ${fmtRuntime(beatsToSec(totalBeats(c), c.bpm))}; ${secs || "no sections"}; clips (beat+len): ${clips || "none"}`;
+    const secs = sectionRanges(c.sections)
+      .map((r) => `${r.label} ${fmtSec(r.sec)} (${Math.round(coverage(c.clips, r).pct)}% covered)`)
+      .join(", ");
+    const clips = c.clips.map((k) => `${helpers.ref(k.elementId)}@${fmtSec(k.start)}+${fmtSec(k.len)}`).join(" ");
+    const notes = c.notes.map((n) => `"${n.text}"@${fmtSec(n.start)}`).join(" ");
+    return `Timeline "${c.title}": runtime ${fmtRuntime(totalSec(c))}; ${secs || "no sections"}; clips: ${clips || "none"}; idea track: ${notes || "empty"}`;
   }
   plainText(el: ElementRecord<TimelineContent>) {
-    return [el.content.title, ...el.content.sections.map((s) => s.label)].join(" ");
+    return [el.content.title, ...el.content.sections.map((s) => s.label), ...el.content.notes.map((n) => n.text)].join(" ");
   }
 }
