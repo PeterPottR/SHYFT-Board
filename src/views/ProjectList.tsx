@@ -26,6 +26,18 @@ export function ProjectList() {
   const [uploading, setUploading] = useState<string | null>(null);
   const session = useSession();
 
+  // cacheComponents keeps this screen's state across client navigation (Activity), and effects re-run when it
+  // is shown again: reset the form so a second project or example can be created after going back.
+  useEffect(() => {
+    const reset = () => {
+      setCreating(false);
+      setExampleStatus(null);
+      setTitle("");
+    };
+    reset();
+    return reset;
+  }, []);
+
   useEffect(() => {
     const { repo, cloud } = getWorkspace();
     let alive = true;

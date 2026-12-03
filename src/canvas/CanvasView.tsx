@@ -5,7 +5,7 @@ import { useDoc } from "@/state/workspace";
 import { ConnectorLayer } from "./ConnectorLayer";
 import { ElementNode } from "./ElementNode";
 import { InputController } from "./input";
-import { useCanvasKeyboard, zoomToFit } from "./keyboard";
+import { openingCamera, useCanvasKeyboard } from "./keyboard";
 import { Guides, Marquee, SelectionOverlay } from "./Overlays";
 import { CanvasContext, CanvasRuntime, useVisibleIds } from "./runtime";
 import { useSelection } from "./stores";
@@ -52,10 +52,7 @@ export function CanvasView({
       /* storage unavailable: start fresh */
     }
     rt.syncIndex(useDoc.getState().elements);
-    if (!restored) {
-      if (rt.index.size) zoomToFit(rt);
-      else rt.camera.set({ x: vp.clientWidth / 2, y: vp.clientHeight / 2, zoom: 1 });
-    }
+    if (!restored) rt.camera.set(openingCamera(rt) ?? { x: vp.clientWidth / 2, y: vp.clientHeight / 2, zoom: 1 });
     rt.cullNow();
 
     let saveTimer: ReturnType<typeof setTimeout> | undefined;
