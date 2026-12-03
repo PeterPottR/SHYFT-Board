@@ -19,6 +19,10 @@ import { NoteView } from "./note/View";
 import { elementRegistry } from "./registry";
 import { SectionElement } from "./section/model";
 import { SectionView } from "./section/View";
+import { SunClockElement } from "./sun-clock/model";
+import { SunClockView } from "./sun-clock/View";
+import { ColourScriptElement } from "./colour-script/model";
+import { ColourScriptView } from "./colour-script/View";
 import { SwatchElement } from "./swatch/model";
 import { SwatchView } from "./swatch/View";
 
@@ -48,5 +52,7 @@ export function registerElements() {
     .register(new MarginElement(), { Render: MarginView, card: true, toolbar: { order: 19, icon: "margin" } })
     .register(new ColumnElement(), { Render: ColumnView, card: false, shortcut: "c", toolbar: { order: 4, icon: "column" } })
     .register(new SectionElement(), { Render: SectionView, card: false, shortcut: "s", toolbar: { order: 5, icon: "section" } })
+    .register(new SunClockElement(), { Render: SunClockView, card: true, toolbar: { order: 12, icon: "sun" } })
+    .register(new ColourScriptElement(), { Render: ColourScriptView, card: true, toolbar: { order: 13, icon: "colourScript" } })
     .register(new SwatchElement(), { Render: SwatchView, card: true, shortcut: "k", toolbar: { order: 3.5, icon: "swatch" } });
 }
