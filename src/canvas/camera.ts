@@ -31,6 +31,7 @@ export class Camera {
   private world: HTMLElement | null = null;
   private surface: HTMLElement | null = null;
   private frame = 0;
+  private idle: ReturnType<typeof setTimeout> | undefined;
   private anim: { from: CameraState; to: CameraState; start: number; duration: number } | null = null;
   private readonly listeners = new Set<Listener>();
   private readonly now: () => number;
@@ -164,7 +165,16 @@ export class Camera {
 
   private write(): void {
     const { x, y, zoom } = this.state;
-    if (this.world) this.world.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${zoom})`;
+    const world = this.world;
+    if (world) {
+      world.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${zoom})`;
+      // will-change only while moving: a permanent hint keeps Chromium's low-zoom raster, so idle text goes soft.
+      world.style.willChange = "transform";
+      clearTimeout(this.idle);
+      this.idle = setTimeout(() => {
+        if (this.world === world) world.style.willChange = "auto";
+      }, 150);
+    }
     if (this.surface) {
       const grid = 24 * zoom * Math.pow(2, -Math.floor(Math.log2(zoom)));
       this.surface.style.setProperty("--grid-size", `${grid}px`);

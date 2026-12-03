@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ElementRecord } from "@/core/board/records";
-import { buildSlides, readingOrder } from "./sectionOrder";
+import { buildSlides, focusSection, readingOrder } from "./sectionOrder";
 
 const r = (id: string, x: number, y: number, w = 400, h = 300) => ({ id, x, y, w, h });
 const el = (id: string, type: string, x: number, y: number, w = 400, h = 300, parentId: string | null = null) =>
@@ -30,5 +30,19 @@ describe("buildSlides", () => {
       ["h2", 400],
     ]);
     expect(buildSlides([el("n", "note", 5, 5, 10, 10)], text)).toEqual([{ id: "all", title: "Board", rect: { x: 5, y: 5, w: 10, h: 10 } }]);
+  });
+});
+
+describe("focusSection", () => {
+  const s1 = el("s1", "section", 0, 0, 800, 500);
+  const s2 = el("s2", "section", 1000, 0, 800, 500);
+  const n = el("n", "note", 1040, 80, 200, 100, "s2");
+  const map = { s1, s2, n };
+  const ids = ["s1", "s2", "n"];
+  it("prefers the selection's section, then the one under the centre, then the nearest", () => {
+    expect(focusSection(map, ids, ["n"], { x: 0, y: 0 })?.id).toBe("s2");
+    expect(focusSection(map, ids, [], { x: 400, y: 200 })?.id).toBe("s1");
+    expect(focusSection(map, ids, [], { x: 1900, y: 250 })?.id).toBe("s2");
+    expect(focusSection({ n: { ...n, parentId: null } as ElementRecord }, ["n"], [], { x: 0, y: 0 })).toBeNull();
   });
 });

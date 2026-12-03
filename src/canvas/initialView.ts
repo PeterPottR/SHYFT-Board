@@ -3,6 +3,8 @@ import { clamp, union, type Rect } from "./geometry";
 
 /** Space kept clear at the bottom for the element toolbar. */
 export const TOOLBAR_CLEARANCE = 88;
+/** World px above the first section within which a heading counts as its title. */
+const TITLE_REACH = 240;
 /** Below this zoom the board opens on its first section instead of the whole board. */
 export const READABLE_ZOOM = 0.5;
 
@@ -55,7 +57,14 @@ export function initialCamera(
   if (whole.zoom >= READABLE_ZOOM) return whole;
 
   const [section] = readingOrder(sections);
-  if (section) return fitCamera(vp, section, READABLE_ZOOM, 1);
+  if (section) {
+    // A board title sitting just above the first section opens with it (its own width is ignored: titles are wide boxes).
+    const above = headings.filter(
+      (h) => h.y + h.h <= section.y && h.y + h.h >= section.y - TITLE_REACH && h.x < section.x + section.w && h.x + h.w > section.x,
+    );
+    const top = Math.min(section.y, ...above.map((h) => h.y));
+    return fitCamera(vp, { x: section.x, y: top, w: section.w, h: section.y + section.h - top }, READABLE_ZOOM, 1);
+  }
 
   const order = readingOrder(headings);
   const heading = order[0];

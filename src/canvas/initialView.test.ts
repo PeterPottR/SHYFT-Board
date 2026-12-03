@@ -36,6 +36,18 @@ describe("initialCamera", () => {
     }
   });
 
+  it("keeps a board title just above the first section in frame (wide desktop clamps zoom at 100 %)", () => {
+    const section = { x: 0, y: 160, w: 1000, h: 690 };
+    const title = { x: 0, y: 0, w: 1400, h: 64 };
+    const far = { x: 0, y: -900, w: 1400, h: 64 };
+    const rects = [{ x: 0, y: -900, w: 3600, h: 2400 }, section, title, far];
+    for (const vp of [desktop, { w: 1920, h: 1080 }, phone]) {
+      const cam = initialCamera(vp, rects, [section], [title, far])!;
+      expect(cam.y).toBeGreaterThanOrEqual(0); // title top on screen
+      expect(-900 * cam.zoom + cam.y).toBeLessThan(0); // the far heading is not pulled in
+    }
+  });
+
   it("falls back to the first heading, then to 60 % at the top-left", () => {
     const rects = [
       { x: 0, y: 0, w: 6000, h: 4000 },

@@ -74,7 +74,7 @@ export function SharedBoard({ params }: { params: Promise<{ token: string }> }) 
       <header data-chrome className="anim-drop-sm relative z-10 box-content flex h-12 items-center gap-4 border-b border-border bg-bg px-4 pt-[env(safe-area-inset-top)] text-sm max-sm:gap-2.5 max-sm:px-3">
         <span className="flex items-baseline gap-3" aria-label="SHYFT Board">
           <span className="wordmark text-[13px] text-fg">SHYFT</span>
-          <span className="font-serif text-[15px] italic text-fg-muted">Board</span>
+          <span className="font-serif text-[15px] italic text-fg-muted max-sm:hidden">Board</span>
         </span>
         <span className="h-4 w-px bg-border-strong" />
         <span className="min-w-0 truncate font-medium tracking-tight">{project?.title ?? ""}</span>
@@ -100,7 +100,7 @@ export function SharedBoard({ params }: { params: Promise<{ token: string }> }) 
             <BackgroundLayer projectId={project.id} />
             <CanvasView key={project.rootBoardId} projectId={project.id} boardId={project.rootBoardId} readOnly>
               <ZoomControls undo={false} />
-              <Presenter autoStart={present} />
+              <Presenter autoStart={present} viewfinder />
               <CommandPalette />
               {!present && <ViewerHint token={token} />}
             </CanvasView>
@@ -115,7 +115,7 @@ export function SharedBoard({ params }: { params: Promise<{ token: string }> }) 
   );
 }
 
-/** One-time (per link) pill teaching a client how to move around, with a shortcut into the presenter. */
+/** One-time (per link) pill teaching a client how to move around (the header holds the one Present button). */
 function ViewerHint({ token }: { token: string }) {
   const key = `shyft.hint.share.${token}`;
   // Rendered only after the snapshot loaded (client-side), so reading storage here is hydration-safe.
@@ -146,17 +146,8 @@ function ViewerHint({ token }: { token: string }) {
       <span className="whitespace-nowrap">
         Drag to pan <span className="text-fg-faint">·</span>{" "}
         <span className="pointer-coarse:hidden">scroll</span>
-        <span className="hidden pointer-coarse:inline">pinch</span> to zoom <span className="text-fg-faint">·</span>
+        <span className="hidden pointer-coarse:inline">pinch</span> to zoom
       </span>
-      <button
-        onClick={() => {
-          setShow(false);
-          window.dispatchEvent(new Event(PRESENT_EVENT));
-        }}
-        className="flex h-8 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 font-medium text-fg transition-colors hover:bg-bg-elev-2"
-      >
-        <PlayGlyph size={9} /> Present
-      </button>
       <button
         onClick={() => setShow(false)}
         aria-label="Dismiss"

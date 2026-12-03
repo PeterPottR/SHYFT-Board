@@ -55,3 +55,24 @@ export function buildSlides(els: readonly ElementRecord[], textOf: (el: ElementR
   const all = union(els);
   return all ? [{ id: "all", title: "Board", rect: all }] : [];
 }
+
+/**
+ * The section to focus (brainstorm mode): the one holding the selection, else the smallest section under
+ * `centre`, else the nearest one. Null when the board has no sections.
+ */
+export function focusSection(
+  els: Readonly<Record<string, ElementRecord>>,
+  boardIds: readonly string[],
+  selected: readonly string[],
+  centre: { x: number; y: number },
+): ElementRecord | null {
+  for (const id of selected) {
+    let e: ElementRecord | undefined = els[id];
+    for (let hops = 0; e && e.type !== "section" && e.parentId && hops < 32; hops++) e = els[e.parentId];
+    if (e?.type === "section") return e;
+  }
+  const sections = boardIds.map((id) => els[id]).filter((e) => e?.type === "section");
+  const dist = (s: Rect) =>
+    Math.hypot(Math.max(s.x - centre.x, 0, centre.x - s.x - s.w), Math.max(s.y - centre.y, 0, centre.y - s.y - s.h));
+  return sections.sort((a, b) => dist(a) - dist(b) || a.w * a.h - b.w * b.h)[0] ?? null;
+}
