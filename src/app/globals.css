@@ -259,3 +259,25 @@ body::after {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ── Command palette + presenter (Track E) ──────────────── */
+.palette[open] {
+  animation: drop-sm 0.32s var(--ease-cine) both;
+}
+.palette::backdrop {
+  background: oklch(0.1 0.004 22 / 0.55);
+  backdrop-filter: blur(2px);
+}
+/* Presenting: only the board and the presenter bar remain. Everything after the canvas viewport is chrome. */
+html[data-presenting] header,
+html[data-presenting] [data-chrome],
+html[data-presenting] [data-internal],
+html[data-presenting] [data-canvas-viewport] ~ :not([data-present-ui]) {
+  display: none !important;
+}
+html[data-presenting] [data-canvas-viewport] {
+  cursor: default;
+}
+.palette input:focus-visible {
+  outline: none;
+}

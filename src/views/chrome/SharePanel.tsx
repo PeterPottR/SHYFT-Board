@@ -70,7 +70,7 @@ function SharePanel({
   const status = useShareStatus();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"link" | "present" | null>(null);
   const [confirmStop, setConfirmStop] = useState(false);
 
   useEffect(() => {
@@ -116,6 +116,8 @@ function SharePanel({
       setConfirmStop(false);
     });
   const link = share ? shareLink(share.token) : "";
+  const copy = (text: string, which: "link" | "present") =>
+    void navigator.clipboard.writeText(text).then(() => (setCopied(which), setTimeout(() => setCopied(null), 1600)));
 
   return (
     <div
@@ -163,13 +165,23 @@ function SharePanel({
             />
             <button
               onClick={() =>
-                void navigator.clipboard.writeText(link).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1600)))
+                copy(link, "link")
               }
               className="label-caps h-9 rounded-[4px] bg-brand px-3 text-white transition-colors hover:bg-brand-hover"
             >
-              {copied ? "Copied" : "Copy"}
+              {copied === "link" ? "Copied" : "Copy"}
             </button>
           </div>
+          <button
+            onClick={() => copy(`${link}?present=1`, "present")}
+            title="The link opens straight into presenter mode: sections become slides"
+            className="label-caps mt-2 flex h-9 w-full items-center justify-center gap-2 rounded-[4px] border border-border text-fg-muted transition-colors hover:border-border-strong hover:text-fg"
+          >
+            <svg width="9" height="9" viewBox="0 0 12 12" aria-hidden>
+              <path d="M3 1.8v8.4L10 6z" fill="currentColor" />
+            </svg>
+            {copied === "present" ? "Copied presenter link" : "Copy presenter link"}
+          </button>
           <div className="mt-3 flex items-center justify-between text-xs">
             <span className="flex items-center gap-2 text-fg-faint">
               <span

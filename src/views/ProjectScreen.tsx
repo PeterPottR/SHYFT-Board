@@ -18,6 +18,8 @@ import { BackgroundLayer } from "./BackgroundLayer";
 import { ProjectStatusSelect, ProjectTitle } from "./chrome/ProjectMeta";
 import { Wordmark } from "./chrome/Wordmark";
 import { useGlobalShortcuts } from "./chrome/useGlobalShortcuts";
+import { CommandPalette } from "./command/CommandPalette";
+import { Presenter } from "./present/Presenter";
 
 type LoadState = "loading" | "ready" | "missing" | "error";
 
@@ -118,6 +120,8 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
             <ElementToolbar />
             <ZoomControls />
             <EmptyBoardHint boardId={project.rootBoardId} />
+            <Presenter button />
+            <CommandPalette />
           </CanvasView>
         ) : (
           <div className="grid h-full place-items-center">
