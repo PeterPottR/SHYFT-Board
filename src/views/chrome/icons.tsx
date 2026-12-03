@@ -1,6 +1,7 @@
 /** Small stroke icon set for chrome (no icon-library dependency). */
 const paths: Record<string, string> = {
   note: "M5 4h14v12l-4 4H5zM15 20v-4h4M8 9h8M8 13h5",
+  timeline: "M3 6h7v4H3zM11 6h10v4H11zM3 14h4v4H3zM9 14h7v4H9zM14 3v18",
   checklist: "M4 7l2 2 3.5-3.5M4 15l2 2 3.5-3.5M13 8h7M13 16h7",
   heading: "M6 5v14M18 5v14M6 12h12",
   frame: "M3 6h18v12H3zM3 9h18M3 15h18M7 6v3M17 15v3",

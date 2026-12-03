@@ -4,6 +4,8 @@ import { ColumnElement } from "./column/model";
 import { ColumnView } from "./column/View";
 import { HeadingElement } from "./heading/model";
 import { HeadingView } from "./heading/View";
+import { TimelineElement } from "./timeline/model";
+import { TimelineView } from "./timeline/View";
 import { ImageElement } from "./image/model";
 import { ImageView } from "./image/View";
 import { LinkElement } from "./link/model";
@@ -32,6 +34,12 @@ export function registerElements() {
       card: true,
       shortcut: "t",
       toolbar: { order: 1.5, icon: "checklist" },
+    })
+    .register(new TimelineElement(), {
+      Render: TimelineView,
+      card: true,
+      shortcut: "m",
+      toolbar: { order: 10, icon: "timeline" },
     })
     .register(new HeadingElement(), { Render: HeadingView, card: false, shortcut: "h", toolbar: { order: 2, icon: "heading" } })
     .register(new ImageElement(), { Render: ImageView, card: true, shortcut: "i", toolbar: { order: 3, icon: "image" } })
