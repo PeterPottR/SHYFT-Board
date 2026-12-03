@@ -7,6 +7,7 @@ import { parseSnapshot } from "@/data/cloud/share-snapshot";
 import { getWorkspace, useDoc } from "@/state/workspace";
 import { BackgroundLayer } from "./BackgroundLayer";
 import { ZoomControls } from "./chrome/CanvasChrome";
+import { FilmHud } from "./chrome/FilmHud";
 import { FullscreenButton } from "./chrome/FullscreenButton";
 import { CommandPalette } from "./command/CommandPalette";
 import { PlayGlyph, PRESENT_EVENT, Presenter } from "./present/Presenter";
@@ -100,6 +101,7 @@ export function SharedBoard({ params }: { params: Promise<{ token: string }> }) 
             <BackgroundLayer projectId={project.id} />
             <CanvasView key={project.rootBoardId} projectId={project.id} boardId={project.rootBoardId} readOnly>
               <ZoomControls undo={false} />
+              <FilmHud />
               <Presenter autoStart={present} viewfinder />
               <CommandPalette />
               {!present && <ViewerHint token={token} />}
