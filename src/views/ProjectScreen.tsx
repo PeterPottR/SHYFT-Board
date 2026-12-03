@@ -19,6 +19,7 @@ import { ProjectStatusSelect, ProjectTitle } from "./chrome/ProjectMeta";
 import { Wordmark } from "./chrome/Wordmark";
 import { useGlobalShortcuts } from "./chrome/useGlobalShortcuts";
 import { CommandPalette } from "./command/CommandPalette";
+import { Brainstorm } from "./present/Brainstorm";
 import { Presenter } from "./present/Presenter";
 
 type LoadState = "loading" | "ready" | "missing" | "error";
@@ -122,6 +123,7 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
             <EmptyBoardHint boardId={project.rootBoardId} />
             <Presenter button />
             <CommandPalette />
+            <Brainstorm />
           </CanvasView>
         ) : (
           <div className="grid h-full place-items-center">

@@ -7,7 +7,9 @@ import { useCanvas, type CanvasRuntime } from "@/canvas/runtime";
 import { selection } from "@/canvas/stores";
 import { elementRegistry } from "@/elements/registry";
 import { getWorkspace } from "@/state/workspace";
+import { Icon } from "../chrome/icons";
 import { isTypingTarget } from "../chrome/useGlobalShortcuts";
+import { BRAINSTORM_EVENT } from "../present/Brainstorm";
 import { boardElements, elementText, flyToSlide, PRESENT_EVENT } from "../present/Presenter";
 import { headingClusters, readingOrder } from "../present/sectionOrder";
 import { fuzzyFilter } from "./fuzzy";
@@ -18,8 +20,10 @@ export const OPEN_SHORTCUTS_EVENT = "shyft:open-shortcuts";
 interface Command {
   id: string;
   label: string;
-  group: "Create" | "Go to" | "View" | "Edit" | "Board";
+  group: "Create" | "Film" | "Go to" | "View" | "Edit" | "Board";
   shortcut?: string;
+  /** Chrome icon name (same set as the toolbar). */
+  icon?: string;
   run: () => void;
 }
 
@@ -32,12 +36,16 @@ function buildCommands(rt: CanvasRuntime): Command[] {
   const list: Command[] = [];
   const els = boardElements(rt);
   if (!rt.readOnly) {
-    for (const { handler, view } of elementRegistry.list()) {
+    // Toolbar orders 10–19 are the film tools (the toolbar's "Film ▾" group); Create rows come first.
+    const film = (o?: number) => o !== undefined && o >= 10 && o < 20;
+    const types = elementRegistry.list().sort((a, b) => Number(film(a.view.toolbar?.order)) - Number(film(b.view.toolbar?.order)));
+    for (const { handler, view } of types) {
       list.push({
         id: `create:${handler.type}`,
         label: `Create ${handler.label.toLowerCase()}`,
-        group: "Create",
+        group: film(view.toolbar?.order) ? "Film" : "Create",
         shortcut: view.shortcut?.toUpperCase(),
+        icon: view.toolbar?.icon,
         run: () =>
           handler.type === "image"
             ? openImagePicker(rt)
@@ -47,16 +55,30 @@ function buildCommands(rt: CanvasRuntime): Command[] {
   }
   const sections = readingOrder(els.filter((e) => e.type === "section"));
   for (const s of sections) {
-    list.push({ id: `go:${s.id}`, label: `Go to ${elementText(s) || "section"}`, group: "Go to", run: () => void flyToSlide(rt, { rect: s }) });
+    list.push({
+      id: `go:${s.id}`,
+      label: `Go to ${elementText(s) || "section"}`,
+      group: "Go to",
+      icon: "section",
+      run: () => void flyToSlide(rt, { rect: s }),
+    });
   }
   for (const h of headingClusters(els, elementText)) {
-    list.push({ id: `go:${h.id}`, label: `Go to ${h.title || "heading"}`, group: "Go to", run: () => void flyToSlide(rt, h) });
+    list.push({ id: `go:${h.id}`, label: `Go to ${h.title || "heading"}`, group: "Go to", icon: "heading", run: () => void flyToSlide(rt, h) });
   }
   const sel = selection.get().ids;
   list.push(
     { id: "present", label: "Present", group: "View", run: () => window.dispatchEvent(new Event(PRESENT_EVENT)) },
-    { id: "fit", label: "Zoom to fit", group: "View", shortcut: "⇧1", run: () => zoomToFit(rt) },
+    { id: "fit", label: "Zoom to fit", group: "View", shortcut: "⇧1", icon: "fit", run: () => zoomToFit(rt) },
   );
+  if (!rt.readOnly)
+    list.push({
+      id: "brainstorm",
+      label: "Brainstorm (focus a section, sprint timer)",
+      group: "View",
+      shortcut: mod("."),
+      run: () => window.dispatchEvent(new Event(BRAINSTORM_EVENT)),
+    });
   if (sel.length)
     list.push({ id: "fit-sel", label: "Zoom to selection", group: "View", shortcut: "⇧2", run: () => zoomToFit(rt, sel) });
   list.push(
@@ -93,7 +115,7 @@ function buildCommands(rt: CanvasRuntime): Command[] {
     list.push(
       { id: "undo", label: "Undo", group: "Edit", shortcut: mod("Z"), run: () => bus.undo() },
       { id: "redo", label: "Redo", group: "Edit", shortcut: isMac() ? "⇧⌘Z" : "Ctrl+Y", run: () => bus.redo() },
-      { id: "background", label: "Change background", group: "Board", run: () => clickChrome("Board background") },
+      { id: "background", label: "Change background", group: "Board", icon: "background", run: () => clickChrome("Board background") },
       { id: "share", label: "Share board", group: "Board", run: () => clickChrome("Share") },
     );
   }
@@ -193,7 +215,7 @@ export function CommandPalette() {
         />
         <kbd className="label-caps shrink-0 rounded-[3px] border border-border px-1.5 py-0.5 text-fg-faint max-sm:hidden">Esc</kbd>
       </div>
-      <ul ref={listRef} id={listId} role="listbox" aria-label="Commands" className="max-h-[min(420px,60dvh)] overflow-y-auto p-1.5">
+      <ul ref={listRef} id={listId} role="listbox" aria-label="Commands" className="max-h-[min(408px,60dvh)] overflow-y-auto p-1.5">
         {results.map((c, i) => {
           const selected = c === current;
           const header = !query && (i === 0 || results[i - 1].group !== c.group);
@@ -211,6 +233,9 @@ export function CommandPalette() {
                 }`}
               >
                 {selected && <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-accent" aria-hidden />}
+                <span className={`grid w-4 shrink-0 place-items-center ${selected ? "text-fg" : "text-fg-faint"}`} aria-hidden>
+                  {c.icon && <Icon name={c.icon} size={16} />}
+                </span>
                 <span className="min-w-0 flex-1 truncate">{c.label}</span>
                 {c.shortcut && (
                   <kbd className="shrink-0 rounded-[3px] border border-border px-1.5 py-0.5 font-sans text-[11px] text-fg-faint max-sm:hidden">

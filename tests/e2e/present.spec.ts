@@ -90,6 +90,7 @@ test.describe("share link in presenter mode", () => {
     await expect(counter(page)).toHaveText("1 / 2");
     await expect(page.getByRole("toolbar", { name: "Presenter" })).toContainText("Story");
     await expect(page.getByText("View only")).toBeHidden();
+    await expect(page.locator("[data-viewfinder]")).toBeVisible(); // clients get the camera look by default
     await page.waitForTimeout(1200);
 
     await page.mouse.move(320, 400);
@@ -103,12 +104,13 @@ test.describe("share link in presenter mode", () => {
     await expect(page.getByText("View only")).toBeVisible();
   });
 
-  test("without ?present=1 a one-time hint offers the presenter", async ({ page }) => {
+  test("without ?present=1 a one-time hint teaches panning; one Present button starts the presenter", async ({ page }) => {
     await page.route("**/board-shares/**/board.json*", (r) => r.fulfill({ json: SNAPSHOT }));
     await page.goto(`/s/${TOKEN}`);
     const hint = page.getByRole("status").filter({ hasText: "Drag to pan" });
     await expect(hint).toBeVisible();
-    await hint.getByRole("button", { name: "Present" }).click();
+    await expect(page.getByRole("button", { name: "Present" })).toHaveCount(1);
+    await page.getByRole("button", { name: "Present" }).click();
     await expect(counter(page)).toHaveText("1 / 2");
     await page.keyboard.press("Escape");
     await page.reload();

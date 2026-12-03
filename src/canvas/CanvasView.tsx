@@ -97,7 +97,7 @@ export function CanvasView({
           backgroundPosition: "var(--grid-x, 0) var(--grid-y, 0)",
         }}
       >
-        <div ref={worldRef} className="absolute left-0 top-0 origin-top-left" style={{ willChange: "transform" }}>
+        <div ref={worldRef} className="absolute left-0 top-0 origin-top-left">
           <ConnectorLayer />
           <VisibleElements />
           <SelectionOverlay />
