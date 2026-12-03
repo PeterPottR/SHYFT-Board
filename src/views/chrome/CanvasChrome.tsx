@@ -37,6 +37,9 @@ const iconBtn =
 const menuPanel = panel.replace("bg-bg-elev/90", "bg-bg-elev");
 /** 44 px touch target variant for phones. */
 const touchBtn = iconBtn.replace("h-8 w-8", "h-11 w-11");
+/** Toolbar tile: icon over a label, shortcut badge on hover, red hairline under. */
+const tileCls =
+  "group relative flex w-16 flex-col items-center gap-1 rounded-[4px] px-2 pb-1.5 pt-2 text-fg-muted transition-[color,background-color,transform] duration-200 hover:bg-bg-elev-2 hover:text-fg active:scale-95 max-sm:w-10 max-sm:px-1";
 const menuItem =
   "flex h-9 w-full items-center justify-between gap-6 rounded-[4px] px-3 text-left text-sm text-fg-muted hover:bg-bg-elev-2 hover:text-fg max-sm:h-11 disabled:pointer-events-none disabled:opacity-30";
 
@@ -94,9 +97,7 @@ export function ElementToolbar() {
         else createElementAt(rt, t.handler.type, viewCenter(rt), { avoidOverlap: true });
       }}
       className={
-        wide
-          ? menuItem
-          : "group relative flex w-16 flex-col items-center gap-1 rounded-[4px] px-2 pb-1.5 pt-2 text-fg-muted transition-[color,background-color,transform] duration-200 hover:bg-bg-elev-2 hover:text-fg active:scale-95 max-sm:w-10 max-sm:px-1"
+        wide ? menuItem : tileCls
       }
     >
       {wide ? (
@@ -124,14 +125,16 @@ export function ElementToolbar() {
   return (
     <div
       data-chrome
-      className={`${panel} anim-rise absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 flex -translate-x-1/2 gap-1 p-1.5 max-sm:gap-0.5 max-sm:p-1`}
+      className={`${panel} anim-rise absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 p-1.5 toolbar-fade max-sm:max-w-[calc(100vw-1rem)] max-sm:p-1 ${filmOpen ? "z-30" : ""}`}
       style={{ ["--d" as string]: "150ms" }}
       role="toolbar"
       aria-label="Add elements"
     >
+      {/* Not positioned and not masked, so the Film menu (positioned against the toolbar on phones) is not clipped by it. */}
+      <div className="flex gap-1 max-sm:snap-x max-sm:gap-0.5 max-sm:overflow-x-auto max-sm:px-2 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start">
       {types.filter((t) => !isFilm(t)).map((t) => tool(t))}
       {film.length > 0 && (
-        <div ref={filmRef} className="relative flex">
+        <div ref={filmRef} className="flex sm:relative">
           <button
             aria-haspopup="menu"
             aria-expanded={filmOpen}
@@ -146,7 +149,7 @@ export function ElementToolbar() {
             <div
               role="menu"
               aria-label="Film tools"
-              className={`${menuPanel} anim-rise-sm absolute bottom-full right-0 mb-3 min-w-52 p-1 max-sm:right-auto max-sm:left-1/2 max-sm:-translate-x-1/2`}
+              className={`${menuPanel} anim-rise-sm absolute bottom-full right-0 z-50 mb-3 min-w-52 p-1 max-sm:left-0 max-sm:mb-2`}
             >
               {film.map((t) => tool(t, true))}
             </div>
@@ -155,13 +158,23 @@ export function ElementToolbar() {
       )}
       <span className="mx-0.5 w-px self-stretch bg-border max-sm:hidden" />
       <button
-        title={`Command palette (${mod.trim()}K)`}
+        title={`Search and commands (${mod.trim()}K)`}
         aria-label="Command palette"
         onClick={() => window.dispatchEvent(new Event("shyft:open-palette"))}
-        className="grid w-12 place-items-center rounded-[4px] text-xs font-medium text-fg-faint transition-colors hover:bg-bg-elev-2 hover:text-fg max-sm:hidden"
+        className={`${tileCls} max-sm:hidden`}
       >
-        {mod}K
+        <span className="transition-transform duration-300 ease-cine group-hover:-translate-y-0.5">
+          <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden>
+            <path d="M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 100-13M15.5 15.5L20 20" />
+          </svg>
+        </span>
+        <span className="text-[11px] tracking-wide">Search</span>
+        <span className="absolute right-1 top-1 text-[10px] font-semibold uppercase text-fg-faint opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+          {mod.trim()}K
+        </span>
+        <span className="absolute inset-x-3 bottom-0 h-px origin-center scale-x-0 bg-accent transition-transform duration-300 ease-cine group-hover:scale-x-100" />
       </button>
+      </div>
     </div>
   );
 }

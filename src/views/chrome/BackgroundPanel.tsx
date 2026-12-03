@@ -230,7 +230,7 @@ function BackgroundPanel({
         {error && <p className="text-xs text-danger">{error}</p>}
       </div>
 
-      <div role="tablist" aria-label="Texture library" className="flex gap-4 overflow-x-auto px-4 pt-3 [scrollbar-width:none]">
+      <div role="tablist" aria-label="Texture library" className="edge-fade-x flex gap-4 overflow-x-auto px-4 pt-3 [scrollbar-width:none]">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -238,7 +238,7 @@ function BackgroundPanel({
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
             className={`label-caps shrink-0 border-b pb-2 transition-colors ${
-              tab === t.id ? "border-brand text-fg" : "border-transparent text-fg-faint hover:text-fg-muted"
+              tab === t.id ? "border-accent text-fg" : "border-transparent text-fg-faint hover:text-fg-muted"
             }`}
           >
             {t.label}
@@ -297,6 +297,7 @@ function Slider({
         onChange={(e) => onChange(Number(e.target.value))}
         onPointerUp={onCommit}
         onKeyUp={onCommit}
+        style={{ ["--pct" as string]: `${((value - min) / (max - min)) * 100}%` }}
         className="bg-range mt-1.5 w-full"
       />
     </label>

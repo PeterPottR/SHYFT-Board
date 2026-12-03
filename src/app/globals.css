@@ -16,7 +16,13 @@
   --fg-faint: oklch(0.62 0.009 22); /* ≥4.5:1 on bg and bg-elev-2 */
   --brand: #a6051a;
   --brand-hover: #bd0a22;
-  --accent: oklch(0.62 0.205 24);
+  --accent: oklch(0.66 0.2 24); /* 5.6:1 on bg-elev, 5.25:1 on bg-elev-2 (was 0.62/0.205: 4.75 / 4.46) */
+  --border-input: oklch(0.52 0.01 22); /* control boundaries, WCAG 1.4.11: 3.46:1 on bg-elev */
+  /* Film-tool hues (sun clock, margin). Contrast on bg-elev: night 7.1, golden 10.0, blue hour 5.2, warn 10.8. */
+  --night: oklch(0.7 0.11 262);
+  --golden: oklch(0.8 0.14 70);
+  --blue-hour: oklch(0.62 0.12 262);
+  --warn: oklch(0.82 0.14 78);
   --danger: oklch(0.68 0.19 30);
   --ok: oklch(0.74 0.12 155);
   --radius: 6px;
@@ -34,6 +40,11 @@
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
   --color-accent: var(--accent);
+  --color-border-input: var(--border-input);
+  --color-night: var(--night);
+  --color-golden: var(--golden);
+  --color-blue-hour: var(--blue-hour);
+  --color-warn: var(--warn);
   --color-danger: var(--danger);
   --color-ok: var(--ok);
   --font-sans: var(--font-jost), "Futura", "Century Gothic", system-ui, sans-serif;
@@ -213,6 +224,54 @@ body::after {
 .pulse-dot {
   animation: pulse-dot 1.2s ease-in-out infinite;
 }
+/* Clapper snap: film cards and the slate HUD when the scene changes. */
+@keyframes slate-snap {
+  0% {
+    transform: translateY(-6px) rotate(-2deg);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(1px) rotate(0);
+  }
+}
+.slate-snap {
+  animation: slate-snap 0.42s var(--ease-cine) both;
+  transform-origin: 0 100%;
+}
+/* Film-strip perforations: a 4 px strip of dark holes on bg-elev-2. */
+.sprocket {
+  height: 4px;
+  background: repeating-linear-gradient(90deg, transparent 0 6px, oklch(0.1 0.004 22) 6px 12px) var(--bg-elev-2);
+}
+/* Clapper sticks: black/white diagonal bar. */
+.clapper {
+  background: repeating-linear-gradient(-55deg, var(--fg) 0 7px, oklch(0.1 0.004 22) 7px 14px);
+}
+/* Phone toolbar: fade its scrolled edges with overlays (a mask would also hide the Film menu that pops out of it). */
+@media (max-width: 639px) {
+  .toolbar-fade::before,
+  .toolbar-fade::after {
+    content: "";
+    position: absolute;
+    top: 4px;
+    bottom: 4px;
+    z-index: 1;
+    width: 16px;
+    pointer-events: none;
+  }
+  .toolbar-fade::before {
+    left: 4px;
+    background: linear-gradient(to right, var(--bg-elev), transparent);
+  }
+  .toolbar-fade::after {
+    right: 4px;
+    background: linear-gradient(to left, var(--bg-elev), transparent);
+  }
+}
+/* Horizontal scrollers: fade the clipped edges instead of a hard cut (a utility, so `max-sm:` works). */
+@utility edge-fade-x {
+  mask-image: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+}
 
 /* Project rows: red hairline sweeps in under the hovered row. */
 .row-sweep {
@@ -245,9 +304,28 @@ body::after {
   }
 }
 .bg-range {
-  accent-color: var(--accent);
-  height: 18px;
+  appearance: none;
+  height: 3px;
+  margin-block: 7.5px; /* 18 px hit row around the 3 px track */
+  border-radius: 2px;
   cursor: pointer;
+  /* Filled part red, the rest a visible neutral; --pct is set per input. */
+  background: linear-gradient(to right, var(--accent) var(--pct, 0%), var(--border-input) var(--pct, 0%));
+}
+.bg-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--fg);
+  box-shadow: 0 0 0 3px var(--bg-elev);
+}
+.bg-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fg);
 }
 
 @media (prefers-reduced-motion: reduce) {

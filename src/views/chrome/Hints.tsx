@@ -50,7 +50,7 @@ export function Hints() {
       data-chrome
       role="note"
       aria-label="Tip"
-      className="anim-rise-sm absolute bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-[var(--radius)] border border-border bg-bg-elev/95 py-1 pl-3 pr-1 text-sm text-fg-muted shadow-[0_12px_40px_oklch(0_0_0/0.55)] backdrop-blur max-sm:bottom-[calc(8.75rem+env(safe-area-inset-bottom))]"
+      className="anim-rise-sm absolute bottom-[calc(5.75rem+env(safe-area-inset-bottom))] left-1/2 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-[12px] border border-border bg-bg-elev/95 py-0.5 pl-3.5 pr-0.5 text-[12px] text-fg-muted shadow-[0_12px_40px_oklch(0_0_0/0.55)] backdrop-blur max-sm:bottom-[calc(8.75rem+env(safe-area-inset-bottom))]"
     >
       <span>{HINTS[id]}</span>
       <button

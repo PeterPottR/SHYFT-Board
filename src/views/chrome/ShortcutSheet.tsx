@@ -26,12 +26,20 @@ function groups(readOnly: boolean): [string, Row[]][] {
     ["?", "This sheet"],
   ];
   if (readOnly) return [["Navigate", navigate]];
-  const create: Row[] = elementRegistry
+  const types = elementRegistry
     .list()
-    .filter((t) => t.view.shortcut)
-    .sort((a, b) => (a.view.toolbar?.order ?? 99) - (b.view.toolbar?.order ?? 99))
+    .filter((t) => t.view.shortcut || t.view.toolbar)
+    .sort((a, b) => (a.view.toolbar?.order ?? 99) - (b.view.toolbar?.order ?? 99));
+  // Toolbar orders 10–19 are the film tools (same grouping as the toolbar's Film ▾ menu).
+  const isFilm = (order = 0) => order >= 10 && order < 20;
+  const create: Row[] = types
+    .filter((t) => t.view.shortcut && !isFilm(t.view.toolbar?.order))
     .map((t) => [t.view.shortcut!.toUpperCase(), t.handler.type === "image" ? `${t.handler.label} (file picker)` : t.handler.label]);
   create.push(["Double-click", "Note"]);
+  const filmTypes = types.filter((t) => isFilm(t.view.toolbar?.order));
+  const film: Row[] = filmTypes.filter((t) => t.view.shortcut).map((t) => [t.view.shortcut!.toUpperCase(), t.handler.label]);
+  const menuOnly = filmTypes.filter((t) => !t.view.shortcut).map((t, i) => (i ? t.handler.label.toLowerCase() : t.handler.label));
+  if (menuOnly.length) film.push([`Film ▾ / ${mod}K`, menuOnly.join(", ")]);
   return [
     ["Create", create],
     ["Navigate", navigate],
@@ -57,6 +65,7 @@ function groups(readOnly: boolean): [string, Row[]][] {
         ["Drop", "Images from files or other sites"],
       ],
     ],
+    ["Film", film],
   ];
 }
 
@@ -65,6 +74,11 @@ export function ShortcutSheet() {
   const rt = useCanvas();
   const ref = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  // Focus the title, not Close: a focus ring on Close at open reads like an error state.
+  useEffect(() => {
+    if (open) title.current?.focus();
+  }, [open]);
 
   useEffect(() => {
     const show = () => {
@@ -83,29 +97,30 @@ export function ShortcutSheet() {
       // Clicking the backdrop closes; keys stay inside so they never create cards behind the sheet.
       onClick={(e) => e.target === e.currentTarget && ref.current?.close()}
       onKeyDown={(e) => e.stopPropagation()}
-      className="m-auto max-h-[min(80dvh,640px)] w-[min(92vw,720px)] overflow-y-auto rounded-[var(--radius)] border border-border bg-bg-elev p-0 text-fg shadow-[0_24px_80px_oklch(0_0_0/0.6)] backdrop:bg-black/50"
+      className="m-auto max-h-[min(86dvh,760px)] w-[min(94vw,980px)] overflow-y-auto rounded-[var(--radius)] border border-border bg-bg-elev p-0 text-fg shadow-[0_24px_80px_oklch(0_0_0/0.6)] backdrop:bg-black/50"
     >
       {open && (
         <div className="p-6">
           <div className="flex items-baseline justify-between">
-            <h2 className="label-caps text-fg-muted">Keyboard shortcuts</h2>
+            <h2 ref={title} tabIndex={-1} className="label-caps text-fg-muted outline-none!">
+              Keyboard shortcuts
+            </h2>
             <button
-              autoFocus
               onClick={() => ref.current?.close()}
               className="label-caps -mr-2 grid h-11 min-w-11 place-items-center px-2 text-fg-muted hover:text-fg"
             >
               Close
             </button>
           </div>
-          <div className="mt-4 grid gap-x-10 gap-y-6 sm:grid-cols-2">
+          <div className="mt-4 grid gap-x-10 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
             {groups(rt.readOnly).map(([title, rows]) => (
               <section key={title} aria-label={title}>
                 <h3 className="label-caps mb-2 text-fg-faint">{title}</h3>
-                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+                <dl className="grid grid-cols-[6.5rem_1fr] items-baseline gap-x-3 gap-y-1.5 text-[13px]">
                   {rows.map(([keys, label]) => (
                     <div key={keys + label} className="contents">
                       <dt>
-                        <kbd className="whitespace-nowrap rounded-[3px] border border-border bg-bg px-1.5 py-0.5 font-sans text-xs text-fg">
+                        <kbd className="inline-block rounded-[3px] border border-border bg-bg px-1.5 py-0.5 font-sans text-[12px] leading-[1.35] text-fg">
                           {keys}
                         </kbd>
                       </dt>
