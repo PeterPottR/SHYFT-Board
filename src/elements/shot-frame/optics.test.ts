@@ -32,3 +32,14 @@ describe("shot-frame optics", () => {
     expect(nextAspect("1:1")).toBe("16:9");
   });
 });
+
+import { ShotFrameElement } from "./model";
+
+describe("shot numbering", () => {
+  it("continues after the highest number on the board", () => {
+    const h = new ShotFrameElement();
+    const el = (n: string) => ({ type: "shot-frame", content: { number: n } }) as never;
+    expect(h.initialContent([])).toEqual({ number: "1" });
+    expect(h.initialContent([el("1"), el("4"), el("2b")])).toEqual({ number: "5" });
+  });
+});

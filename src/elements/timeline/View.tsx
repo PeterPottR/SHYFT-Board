@@ -363,7 +363,7 @@ function Header({
           step={0.5}
           disabled={!canEdit}
           onCommit={(bpm) => set({ bpm }, "Change tempo")}
-          className="w-[3.6em]"
+          className="w-[4.6em]"
         />
         BPM
       </label>

@@ -161,7 +161,7 @@ export function ElementToolbar() {
         title={`Search and commands (${mod.trim()}K)`}
         aria-label="Command palette"
         onClick={() => window.dispatchEvent(new Event("shyft:open-palette"))}
-        className={`${tileCls} max-sm:hidden`}
+        className={tileCls}
       >
         <span className="transition-transform duration-300 ease-cine group-hover:-translate-y-0.5">
           <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden>

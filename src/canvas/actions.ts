@@ -91,6 +91,10 @@ export function createElementAt(
   const w = init.w ?? handler.defaultSize.w;
   const h = init.h ?? handler.defaultSize.h;
   if (init.avoidOverlap) at = findFreeSpot(rt, at, w, h);
+  // Types may derive defaults from the board (e.g. the next shot number).
+  const derived = (handler as { initialContent?: (siblings: ElementRecord[]) => Record<string, unknown> }).initialContent?.(
+    Object.values(bus.state.elements).filter((e) => e.boardId === rt.boardId),
+  );
   const el = handler.create({
     projectId: rt.projectId,
     boardId: rt.boardId,
@@ -99,13 +103,26 @@ export function createElementAt(
     w,
     h,
     z: handler.capabilities.childLayout === "free" ? 0 : maxZ(bus.state, rt.boardId) + 1,
-    content: init.content,
+    content: derived ? { ...derived, ...init.content } : init.content,
     now: systemClock(),
   });
   commit(`Add ${handler.label.toLowerCase()}`, (d) => place(d, rt, el, at));
+  if (init.avoidOverlap) revealIfHidden(rt, el); // auto-placed cards only; drops land where the user pointed
   if (handler.capabilities.editableText) selection.edit(el.id);
   else selection.select([el.id]);
   return el.id;
+}
+
+/** Pans (same zoom) so a new card is fully visible above the bottom toolbar; its form often opens right away. */
+function revealIfHidden(rt: CanvasRuntime, r: Rect): void {
+  const { w, h } = rt.camera.viewportSize;
+  const z = rt.camera.value.zoom;
+  const tl = rt.camera.screenToWorld({ x: 16, y: 72 });
+  const br = rt.camera.screenToWorld({ x: w - 16, y: h - 110 });
+  if (r.x >= tl.x && r.y >= tl.y && r.x + r.w <= br.x && r.y + r.h <= br.y) return;
+  const cx = r.x + r.w / 2;
+  const cy = r.y + r.h / 2;
+  void rt.camera.flyTo({ zoom: z, x: w / 2 - cx * z, y: (72 + h - 110) / 2 - cy * z }, 300);
 }
 
 /** Deletes unlocked elements (locked ones are skipped everywhere: toolbar, ⌫, ⌘X). Children of a deleted container stay on the board, detached. */

@@ -29,10 +29,10 @@ export function FilmCardHeader({
   meta?: ReactNode;
   right?: ReactNode;
 }) {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   useSlateSnap(ref, id, createdAt);
   return (
-    <header ref={ref} className="shrink-0">
+    <div ref={ref} className="shrink-0">
       <div aria-hidden className="h-1" style={{ background: SPROCKET }} />
       <div className="flex h-7 items-center gap-2 px-3">
         <span className="label-caps shrink-0 text-[10.5px] leading-none text-fg-faint">{kind}</span>
@@ -42,7 +42,7 @@ export function FilmCardHeader({
         <span className="flex min-w-0 flex-1 items-center truncate text-[12px] tabular-nums text-fg-muted">{meta}</span>
         {right}
       </div>
-    </header>
+    </div>
   );
 }
 

@@ -76,6 +76,14 @@ export class ShotFrameElement extends BoardElement<ShotFrameContent> {
   defaultContent(): ShotFrameContent {
     return ShotFrameContent.parse({});
   }
+  /** New frames continue the board's numbering (1, 2, 3…) instead of all starting at #1. */
+  initialContent(siblings: ElementRecord[]): Partial<ShotFrameContent> {
+    const used = siblings
+      .filter((e) => e.type === this.type)
+      .map((e) => parseInt(String((e.content as { number?: unknown }).number ?? ""), 10))
+      .filter((n) => Number.isFinite(n));
+    return { number: String(used.length ? Math.max(...used) + 1 : 1) };
+  }
   toAIContext(el: ElementRecord<ShotFrameContent>) {
     const c = shotFrameOf(el.content);
     return `Shot frame ${shotLine(c)} (${c.sensor}, ${c.aspect}${c.assetId ? ", with image" : ""})${c.description ? `: ${c.description.replace(/\s+/g, " ")}` : ""}`;
