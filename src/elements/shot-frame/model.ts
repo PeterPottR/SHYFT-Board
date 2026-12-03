@@ -64,7 +64,7 @@ export class ShotFrameElement extends BoardElement<ShotFrameContent> {
   readonly type = "shot-frame";
   readonly label = "Shot frame";
   readonly contentSchema = ShotFrameContent;
-  readonly defaultSize = { w: 320, h: 240 };
+  readonly defaultSize = { w: 320, h: 256 };
   readonly capabilities = {
     resizable: true,
     aspectLocked: false,

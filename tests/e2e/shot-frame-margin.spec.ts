@@ -166,7 +166,7 @@ test("a share link shows shot frames read-only and never a margin card", async (
   const frame = page.locator("[data-el-id='f1']");
   await expect(frame).toContainText("#12");
   await expect(frame.getByRole("button", { name: /Aspect 16:9/ })).toBeDisabled();
-  await expect(frame).not.toContainText("Drop an image");
+  await expect(frame).not.toContainText("Drop a frame grab");
   await expect(page.locator("[data-el-id='m1']")).toHaveCount(0);
   await expect(page.locator("[data-internal]")).toHaveCount(0);
   await expect(page.getByText("never shared")).toHaveCount(0);

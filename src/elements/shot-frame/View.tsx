@@ -9,7 +9,8 @@ import { importImageFile } from "@/data/assets";
 import { getWorkspace } from "@/state/workspace";
 import type { ImageContent } from "../image/model";
 import type { ElementRenderProps } from "../registry";
-import { CardForm, Field, inputCls, numberOf, patchContent } from "../shared/CardForm";
+import { CardForm, Field, formBtn, formGrid, inputCls, numberOf, patchContent } from "../shared/CardForm";
+import { FilmCardHeader } from "../shared/FilmCardHeader";
 import { useAssetUrl } from "../shared/useAssetUrl";
 import { MOVE_LABEL, fmtSec, shotFrameOf, type ShotFrameContent } from "./model";
 import { ASPECTS, GUIDES, fitAspect, hfov, nextAspect, ratioOf, safeArea } from "./optics";
@@ -50,8 +51,7 @@ export function ShotFrameView({ element, lod, editing }: ElementRenderProps) {
     };
   }, [element.id, canEdit]);
 
-  if (editing) return <ShotFrameForm id={element.id} c={c} />;
-  if (lod === "low")
+  if (lod === "low" && !editing)
     return (
       <div className="flex h-full items-center justify-center rounded-[inherit] bg-black/60">
         <span className="font-display text-[64px] font-bold text-fg/40">{c.number}</span>
@@ -59,36 +59,51 @@ export function ShotFrameView({ element, lod, editing }: ElementRenderProps) {
     );
 
   return (
-    <div ref={rootRef} className="flex h-full flex-col overflow-hidden rounded-[inherit] bg-[oklch(0.12_0.004_22)]">
-      <header className="flex h-8 shrink-0 items-center gap-1.5 px-2.5">
-        <span className="font-display text-[15px] font-bold leading-none tracking-tight text-fg">#{c.number}</span>
-        <span className="min-w-0 flex-1 truncate font-mono text-[10.5px] uppercase tracking-wide text-fg-muted" data-shot-chips>
-          <Chip>{c.size}</Chip>
-          <Chip>
-            {c.lensMm}mm <span className="text-fg-faint">{Math.round(hfov(c.lensMm, c.sensor))}°</span>
-          </Chip>
-          <Chip>{MOVE_LABEL[c.move]}</Chip>
-          <Chip>{fmtSec(c.durationSec)}</Chip>
-        </span>
-        <button
-          type="button"
-          data-interactive
-          disabled={!canEdit}
-          aria-label={`Aspect ${c.aspect}, click to change`}
-          title={canEdit ? "Change aspect ratio" : undefined}
-          onClick={() =>
-            getWorkspace().bus.dispatch(cmd.updateContent({ id: element.id, content: { aspect: nextAspect(c.aspect) } }), {
-              label: "Change aspect",
-            })
-          }
-          className="shrink-0 rounded-[3px] border border-border-strong px-1 py-px font-mono text-[10px] tabular-nums text-fg-muted transition-colors enabled:hover:border-accent enabled:hover:text-fg"
-        >
-          {c.aspect}
-        </button>
-      </header>
-      <Frame c={c} hint={canEdit} />
-      {c.description && (
-        <p className="shrink-0 truncate px-2.5 pb-2 pt-1.5 text-[12px] leading-tight text-fg-muted">{c.description}</p>
+    <div ref={rootRef} className="flex h-full flex-col overflow-hidden rounded-[inherit]">
+      <FilmCardHeader
+        id={element.id}
+        createdAt={element.createdAt}
+        kind="Shot"
+        index={`#${c.number}`}
+        meta={
+          editing ? null : (
+            <span className="truncate text-[10.5px] uppercase tracking-[0.06em]" data-shot-chips>
+              <Chip>{c.size}</Chip>
+              <Chip>
+                {c.lensMm}mm <span className="text-fg-faint">{Math.round(hfov(c.lensMm, c.sensor))}°</span>
+              </Chip>
+              <Chip>{MOVE_LABEL[c.move]}</Chip>
+              <Chip>{fmtSec(c.durationSec)}</Chip>
+            </span>
+          )
+        }
+        right={
+          <button
+            type="button"
+            data-interactive
+            disabled={!canEdit || editing}
+            aria-label={`Aspect ${c.aspect}, click to change`}
+            title={canEdit ? "Change aspect ratio" : undefined}
+            onClick={() =>
+              getWorkspace().bus.dispatch(cmd.updateContent({ id: element.id, content: { aspect: nextAspect(c.aspect) } }), {
+                label: "Change aspect",
+              })
+            }
+            className="shrink-0 rounded-[3px] border border-border-strong px-1 py-px text-[10.5px] tabular-nums text-fg-muted transition-colors enabled:hover:border-accent enabled:hover:text-fg"
+          >
+            {c.aspect}
+          </button>
+        }
+      />
+      {editing ? (
+        <ShotFrameForm id={element.id} c={c} />
+      ) : (
+        <>
+          <Frame c={c} hint={canEdit} />
+          {c.description && (
+            <p className="shrink-0 truncate px-3 pb-2 pt-1.5 text-[12px] leading-tight text-fg-muted">{c.description}</p>
+          )}
+        </>
       )}
     </div>
   );
@@ -126,14 +141,18 @@ function Frame({ c, hint }: { c: ShotFrameContent; hint: boolean }) {
         {thumb ? (
           <image href={thumb} x={0} y={0} width={W} height={H} preserveAspectRatio="xMidYMid slice" />
         ) : (
-          <g stroke="oklch(1 0 0 / 0.18)" strokeWidth={1} {...{ vectorEffect: "non-scaling-stroke" }}>
-            <line x1={W / 2 - 4} y1={H / 2} x2={W / 2 + 4} y2={H / 2} />
-            <line x1={W / 2} y1={H / 2 - 4} x2={W / 2} y2={H / 2 + 4} />
+          <g stroke="oklch(1 0 0 / 0.06)" strokeWidth={1} {...{ vectorEffect: "non-scaling-stroke" }} data-thirds>
+            {[1, 2].map((k) => (
+              <g key={k}>
+                <line x1={(W * k) / 3} y1={0} x2={(W * k) / 3} y2={H} />
+                <line x1={0} y1={(H * k) / 3} x2={W} y2={(H * k) / 3} />
+              </g>
+            ))}
           </g>
         )}
         {!thumb && hint && (
-          <text x={W / 2} y={H / 2 + 14} textAnchor="middle" fontSize={5.5} fill="oklch(1 0 0 / 0.35)" className="font-sans">
-            Drop an image
+          <text x={W / 2} y={H / 2 + 2} textAnchor="middle" fontSize={5.5} fill="var(--fg-faint)" className="font-sans">
+            Drop a frame grab
           </text>
         )}
         {c.guides
@@ -207,11 +226,9 @@ function ShotFrameForm({ id, c }: { id: string; c: ShotFrameContent }) {
   const set = (field: string, value: unknown) => patchContent(id, field, { [field]: value }, "Edit shot");
   const toggleGuide = (g: (typeof GUIDES)[number]) =>
     set("guides", c.guides.includes(g) ? c.guides.filter((x) => x !== g) : [...c.guides, g]);
-  const btn =
-    "h-6 rounded-[4px] border border-border px-2 text-[11px] text-fg-muted transition-colors hover:border-border-strong hover:text-fg disabled:opacity-40";
   return (
-    <CardForm className="flex flex-col gap-1.5 px-3 py-2.5">
-      <div className="grid grid-cols-[52px_1fr_1fr] gap-1.5">
+    <CardForm className="flex flex-col gap-2 px-3 pb-3 pt-1">
+      <div className={`${formGrid} grid-cols-[52px_1fr_1fr]`}>
         <Field label="No.">
           <input
             className={inputCls}
@@ -238,7 +255,7 @@ function ShotFrameForm({ id, c }: { id: string; c: ShotFrameContent }) {
           </select>
         </Field>
       </div>
-      <div className="grid grid-cols-[52px_1fr_1fr_1fr] gap-1.5">
+      <div className={`${formGrid} grid-cols-[52px_1fr_1fr_1fr]`}>
         <Field label="Lens">
           <input
             className={inputCls}
@@ -281,7 +298,7 @@ function ShotFrameForm({ id, c }: { id: string; c: ShotFrameContent }) {
         </Field>
       </div>
       <div className="flex items-center gap-1">
-        <span className="label-caps mr-0.5 text-[9.5px] text-fg-faint">Guides</span>
+        <span className="label-caps mr-0.5 text-[10.5px] text-fg-faint">Guides</span>
         {GUIDES.map((g) => (
           <Toggle key={g} on={c.guides.includes(g)} onClick={() => toggleGuide(g)} label={`${g} guide`}>
             {g}
@@ -292,19 +309,19 @@ function ShotFrameForm({ id, c }: { id: string; c: ShotFrameContent }) {
         </Toggle>
       </div>
       <textarea
-        className={`${inputCls} h-auto min-h-0 flex-1 resize-none py-1 leading-snug`}
+        className={`${inputCls} h-auto min-h-7 flex-1 resize-none py-1 leading-snug pointer-coarse:h-auto`}
         defaultValue={c.description}
         placeholder="Action, framing notes…"
         aria-label="Description"
         onChange={(e) => set("description", e.target.value)}
       />
       <div className="flex gap-1.5">
-        <button type="button" className={btn} onClick={() => fileRef.current?.click()}>
+        <button type="button" className={formBtn} onClick={() => fileRef.current?.click()}>
           Upload image
         </button>
         <button
           type="button"
-          className={btn}
+          className={formBtn}
           title="Then click an image card on the board"
           onClick={() => {
             setPicking(true);
@@ -315,7 +332,7 @@ function ShotFrameForm({ id, c }: { id: string; c: ShotFrameContent }) {
         </button>
         <button
           type="button"
-          className={btn}
+          className={formBtn}
           disabled={!c.assetId}
           onClick={() => patchContent(id, "image", { assetId: null, thumbId: null }, "Remove frame image")}
         >
@@ -355,8 +372,8 @@ function Toggle({
       aria-pressed={on}
       aria-label={label}
       onClick={onClick}
-      className={`h-6 rounded-[4px] border px-1.5 font-mono text-[10.5px] transition-colors ${
-        on ? "border-accent bg-accent/20 text-fg" : "border-border text-fg-muted hover:border-border-strong hover:text-fg"
+      className={`h-7 rounded-[4px] border px-1.5 text-[12px] tabular-nums transition-colors pointer-coarse:h-10 ${
+        on ? "border-accent bg-accent/20 text-fg" : "border-border-strong text-fg-muted hover:border-fg-faint hover:text-fg"
       }`}
     >
       {children}

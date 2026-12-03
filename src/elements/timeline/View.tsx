@@ -11,6 +11,9 @@ import { getWorkspace, useDoc } from "@/state/workspace";
 import type { ElementRenderProps } from "../registry";
 import { elementRegistry } from "../registry";
 import { TAG_COLORS } from "../shared/colors";
+import { inputBorder } from "../shared/CardForm";
+import { FilmCardHeader } from "../shared/FilmCardHeader";
+import { fmtTimecode } from "../shared/timecode";
 import { TimelineContent, totalBeats, type TimelineClip, type TimelineSection } from "./model";
 import { usePlayback } from "./playback";
 import {
@@ -120,7 +123,7 @@ export function TimelineView({ element, lod, editing }: ElementRenderProps) {
         ph.style.display = beat < 0 ? "none" : "";
         ph.style.left = pct(Math.max(0, beat), total);
       }
-      if (clockRef.current) clockRef.current.textContent = fmtRuntime(beatsToSec(Math.max(0, beat), c.bpm));
+      if (clockRef.current) clockRef.current.textContent = fmtTimecode(beatsToSec(Math.max(0, beat), c.bpm));
       const idx = beat < 0 ? -1 : clipAt(clipsRef.current, beat);
       setCurrent((prev) => (prev === idx ? prev : idx));
     },
@@ -176,59 +179,91 @@ export function TimelineView({ element, lod, editing }: ElementRenderProps) {
   if (lod === "low" && !editing) return <LowDetail c={c} ranges={ranges} total={total} />;
 
   return (
-    <div ref={rootRef} className="flex h-full flex-col overflow-hidden px-4 pb-3 pt-2.5 text-fg">
-      <Header
-        c={c}
-        canEdit={canEdit}
-        editing={editing}
-        set={set}
-        elementId={element.id}
-        transport={transport}
-        clockRef={clockRef}
-        addCount={others.length}
-        onAdd={addSelected}
-        readout={{ runtime, cut, coverage: songCoverage.pct, hasClips: clips.length > 0 }}
-        now={transport.playing && current >= 0 ? clipLabel(linked[c.clips.findIndex((k) => k.id === clips[current]?.id)]) : null}
-      />
-      {editing ? (
-        <SectionEditor c={c} set={set} elementId={element.id} />
-      ) : (
-        <div className="relative mt-2 flex min-h-0 flex-1 flex-col">
-          <Ruler total={total} beatsPerBar={c.beatsPerBar} width={element.w - 32} />
-          <SectionLane ranges={ranges} total={total} clips={clips} linked={linked} c={c} width={element.w - 32} />
-          <ClipLane
-            c={c}
-            clips={clips}
-            linked={linked}
-            total={total}
-            lod={lod}
-            gaps={songCoverage.gaps}
-            ranges={ranges}
-            overlaps={overlaps}
-            current={transport.playing ? current : -1}
-            canEdit={canEdit}
-            readOnly={readOnly}
-            width={element.w - 32}
-            setDrag={setDrag}
-            commit={(clipsNext, label) => set({ clips: clipsNext }, label)}
-            onOpen={(id) => {
-              const el = getWorkspace().bus.state.elements[id];
-              if (!el) return;
-              if (readOnly) void rt.camera.flyToRect(el, { maxZoom: 1.5, padding: 112 });
-              else selection.select([id]);
-            }}
+    <div ref={rootRef} className="flex h-full flex-col overflow-hidden rounded-[inherit] text-fg">
+      <FilmCardHeader
+        id={element.id}
+        createdAt={element.createdAt}
+        kind="Timeline"
+        meta={
+          editing ? (
+            <input
+              data-interactive
+              aria-label="Timeline title"
+              defaultValue={c.title}
+              onFocus={() => getWorkspace().bus.history.seal()}
+              onChange={(e) => set({ title: e.target.value }, "Rename timeline", `timeline:${element.id}:title`)}
+              onKeyDown={(e) => e.key === "Escape" && selection.edit(null)}
+              className={`h-6 w-48 rounded-[4px] ${inputBorder} bg-bg px-1.5 text-[13px] text-fg outline-none focus:border-accent`}
+            />
+          ) : (
+            <span className="truncate text-fg">{c.title || "Untitled track"}</span>
+          )
+        }
+        right={
+          <Readout
+            runtime={runtime}
+            cut={cut}
+            coverage={songCoverage.pct}
+            hasClips={clips.length > 0}
+            now={
+              transport.playing && current >= 0 ? clipLabel(linked[c.clips.findIndex((k) => k.id === clips[current]?.id)]) : null
+            }
           />
-          <div
-            ref={playheadRef}
-            aria-hidden
-            className="pointer-events-none absolute bottom-0 top-0 z-20 w-0"
-            style={{ display: "none", left: 0 }}
-          >
-            <div className="absolute -left-[5px] top-0 h-0 w-0 border-x-[5px] border-t-[7px] border-x-transparent border-t-accent" />
-            <div className="absolute -left-px bottom-0 top-0 w-[2px] bg-accent shadow-[0_0_10px_var(--accent)]" />
+        }
+      />
+      <div className="flex min-h-0 flex-1 flex-col px-4 pb-3">
+        <Header
+          c={c}
+          canEdit={canEdit}
+          editing={editing}
+          set={set}
+          elementId={element.id}
+          transport={transport}
+          clockRef={clockRef}
+          runtime={runtime}
+          addCount={others.length}
+          onAdd={addSelected}
+        />
+        {editing ? (
+          <SectionEditor c={c} set={set} elementId={element.id} />
+        ) : (
+          <div className="relative mt-2 flex min-h-0 flex-1 flex-col">
+            <Ruler total={total} beatsPerBar={c.beatsPerBar} width={element.w - 32} />
+            <SectionLane ranges={ranges} total={total} clips={clips} linked={linked} c={c} width={element.w - 32} />
+            <ClipLane
+              c={c}
+              clips={clips}
+              linked={linked}
+              total={total}
+              lod={lod}
+              gaps={songCoverage.gaps}
+              ranges={ranges}
+              overlaps={overlaps}
+              current={transport.playing ? current : -1}
+              canEdit={canEdit}
+              readOnly={readOnly}
+              width={element.w - 32}
+              setDrag={setDrag}
+              commit={(clipsNext, label) => set({ clips: clipsNext }, label)}
+              onOpen={(id) => {
+                const el = getWorkspace().bus.state.elements[id];
+                if (!el) return;
+                if (readOnly) void rt.camera.flyToRect(el, { maxZoom: 1.5, padding: 112 });
+                else selection.select([id]);
+              }}
+            />
+            <div
+              ref={playheadRef}
+              aria-hidden
+              className="pointer-events-none absolute bottom-0 top-0 z-20 w-0"
+              style={{ display: "none", left: 0 }}
+            >
+              <div className="absolute -left-[5px] top-0 h-0 w-0 border-x-[5px] border-t-[7px] border-x-transparent border-t-accent" />
+              <div className="absolute -left-px bottom-0 top-0 w-[2px] bg-accent shadow-[0_0_10px_var(--accent)]" />
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -236,7 +271,7 @@ export function TimelineView({ element, lod, editing }: ElementRenderProps) {
 // ---------- header ----------
 
 const ctrl =
-  "inline-flex h-7 items-center gap-1.5 rounded-[6px] border border-border bg-bg-elev px-2.5 text-[12px] font-medium text-fg-muted transition-colors duration-150 hover:border-border-strong hover:text-fg disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex h-7 items-center gap-1.5 rounded-[4px] border border-border bg-bg-elev px-2.5 text-[12px] font-medium text-fg-muted transition-colors duration-150 hover:border-border-strong hover:text-fg disabled:pointer-events-none disabled:opacity-40";
 
 function Header({
   c,
@@ -246,12 +281,10 @@ function Header({
   elementId,
   transport,
   clockRef,
+  runtime,
   addCount,
   onAdd,
-  readout,
-  now,
 }: {
-  now: string | null;
   c: TimelineContent;
   canEdit: boolean;
   editing: boolean;
@@ -259,9 +292,9 @@ function Header({
   elementId: string;
   transport: ReturnType<typeof usePlayback>;
   clockRef: RefObject<HTMLSpanElement | null>;
+  runtime: number;
   addCount: number;
   onAdd: () => void;
-  readout: { runtime: number; cut: number; coverage: number; hasClips: boolean };
 }) {
   const taps = useRef<number[]>([]);
   const [tapped, setTapped] = useState(false);
@@ -274,25 +307,9 @@ function Header({
     const bpm = tapTempo(taps.current);
     if (bpm && bpm >= 30 && bpm <= 300) set({ bpm }, "Tap tempo", `timeline:${elementId}:tap`);
   };
-  const covTone = readout.coverage >= 99.5 ? "text-ok" : readout.coverage > 0 ? "text-fg" : "text-fg-faint";
-
   return (
     <div className="flex h-8 shrink-0 items-center gap-2 whitespace-nowrap">
-      {editing ? (
-        <input
-          data-interactive
-          aria-label="Timeline title"
-          defaultValue={c.title}
-          onFocus={() => getWorkspace().bus.history.seal()}
-          onChange={(e) => set({ title: e.target.value }, "Rename timeline", `timeline:${elementId}:title`)}
-          onKeyDown={(e) => e.key === "Escape" && selection.edit(null)}
-          className="h-7 w-40 rounded-[6px] border border-border bg-bg px-2 text-[15px] font-semibold text-fg outline-none focus:border-accent"
-        />
-      ) : (
-        <span className="max-w-[14rem] truncate text-[15px] font-semibold tracking-[-0.01em]">{c.title || "Track"}</span>
-      )}
-
-      <div className="ml-1 flex items-center gap-1.5">
+      <div className="flex items-center gap-1.5">
         <button
           data-interactive
           type="button"
@@ -313,9 +330,11 @@ function Header({
             </svg>
           )}
         </button>
-        <span className="mr-1 text-[12px] tabular-nums text-fg-muted">
-          <span ref={clockRef}>0:00</span>
-          <span className="text-fg-faint"> / {fmtRuntime(readout.runtime)}</span>
+        <span className="mr-1 font-display text-[12px] tabular-nums text-fg-muted" title="Timecode at 25 fps" data-timecode>
+          <span ref={clockRef} className="text-fg">
+            {fmtTimecode(0)}
+          </span>
+          <span className="text-fg-faint"> / {fmtTimecode(runtime)}</span>
         </span>
         <button
           data-interactive
@@ -393,25 +412,42 @@ function Header({
           </button>
         </>
       )}
-
-      <span className="ml-auto truncate pl-2 text-[12px] tabular-nums text-fg-faint" data-timeline-readout>
-        {now ? (
-          <span className="text-fg-muted">
-            Now <b className="font-semibold text-accent">{now}</b>
-          </span>
-        ) : (
-          <>
-            Runtime <b className="font-semibold text-fg">{fmtRuntime(readout.runtime)}</b>
-            {readout.hasClips && (
-              <>
-                {" · "}Cut <b className="font-semibold text-fg">{fmtRuntime(readout.cut)}</b>
-                {" · "}Coverage <b className={`font-semibold ${covTone}`}>{Math.round(readout.coverage)} %</b>
-              </>
-            )}
-          </>
-        )}
-      </span>
     </div>
+  );
+}
+
+function Readout({
+  runtime,
+  cut,
+  coverage: cov,
+  hasClips,
+  now,
+}: {
+  runtime: number;
+  cut: number;
+  coverage: number;
+  hasClips: boolean;
+  now: string | null;
+}) {
+  const covTone = cov >= 99.5 ? "text-ok" : cov > 0 ? "text-fg" : "text-fg-faint";
+  return (
+    <span className="shrink-0 truncate whitespace-nowrap pl-2 text-[12px] tabular-nums text-fg-faint" data-timeline-readout>
+      {now ? (
+        <span className="text-fg-muted">
+          Now <b className="font-semibold text-accent">{now}</b>
+        </span>
+      ) : (
+        <>
+          Runtime <b className="font-semibold text-fg">{fmtRuntime(runtime)}</b>
+          {hasClips && (
+            <>
+              {" · "}Cut <b className="font-semibold text-fg">{fmtRuntime(cut)}</b>
+              {" · "}Coverage <b className={`font-semibold ${covTone}`}>{Math.round(cov)} %</b>
+            </>
+          )}
+        </>
+      )}
+    </span>
   );
 }
 
@@ -459,7 +495,7 @@ function NumberField({
           (e.target as HTMLInputElement).blur();
         }
       }}
-      className={`h-7 rounded-[6px] border border-border bg-bg px-1.5 text-center text-[13px] font-semibold tabular-nums text-fg outline-none focus:border-accent disabled:opacity-70 ${className}`}
+      className={`h-7 rounded-[4px] ${inputBorder} bg-bg px-1.5 text-center text-[13px] font-semibold tabular-nums text-fg outline-none focus:border-accent disabled:opacity-70 ${className}`}
     />
   );
 }
@@ -474,7 +510,7 @@ function Ruler({ total, beatsPerBar, width }: { total: number; beatsPerBar: numb
   const marks = [];
   for (let b = 0; b < bars; b += every) marks.push(b);
   return (
-    <div className="relative h-4 shrink-0 text-[10px] tabular-nums text-fg-faint">
+    <div className="relative h-4 shrink-0 text-[10.5px] tabular-nums text-fg-faint">
       {marks.map((b) => (
         <span
           key={b}
@@ -519,6 +555,7 @@ function SectionLane({
         );
         const blockW = ((r.end - r.start) / total) * width;
         const p = Math.round(cov.pct);
+        const empty = inSec.length === 0;
         const detail = [
           `${inSec.length} shot${inSec.length === 1 ? "" : "s"}`,
           `${Math.round(secs)} s`,
@@ -530,8 +567,8 @@ function SectionLane({
           <div
             key={r.id}
             data-section={r.label}
-            title={`${r.label}: ${detail} · ${p} %`}
-            className="absolute bottom-0 top-0 overflow-hidden rounded-[5px] border-l-2 px-2 pt-1"
+            title={empty ? `${r.label}: no shots yet` : `${r.label}: ${detail} · ${p} %`}
+            className="absolute bottom-0 top-0 overflow-hidden rounded-[4px] border-l-2 px-2 pt-1"
             style={{
               left: pct(r.start, total),
               width: `calc(${pct(r.end - r.start, total)} - 2px)`,
@@ -546,16 +583,18 @@ function SectionLane({
               {blockW > (far ? 120 : 64) && (
                 <span
                   data-coverage
-                  className={`ml-auto shrink-0 font-semibold tabular-nums ${far ? "text-[18px]" : "text-[11px]"} ${p >= 100 ? "text-ok" : p > 0 ? "text-fg" : "text-fg-faint"}`}
+                  className={`ml-auto shrink-0 font-semibold tabular-nums ${far ? "text-[22px]" : "text-[12px]"} ${p >= 100 ? "text-ok" : p > 0 ? "text-fg" : "text-fg-faint"}`}
                 >
-                  {p}%
+                  {empty ? "—" : `${p}%`}
                 </span>
               )}
             </div>
-            {!far && blockW > 120 && <div className="truncate text-[11px] leading-snug text-fg-muted">{detail}</div>}
-            <div className="absolute inset-x-2 bottom-1.5 h-[3px] overflow-hidden rounded-full bg-fg/10">
-              <div className="h-full rounded-full" style={{ width: `${cov.pct}%`, background: color }} />
-            </div>
+            {!far && blockW > 120 && !empty && <div className="truncate text-[12px] leading-snug text-fg-muted">{detail}</div>}
+            {!empty && (
+              <div className="absolute inset-x-2 bottom-1.5 h-[3px] overflow-hidden rounded-full bg-fg/10">
+                <div className="h-full rounded-full" style={{ width: `${cov.pct}%`, background: color }} />
+              </div>
+            )}
           </div>
         );
       })}
@@ -682,12 +721,14 @@ function ClipLane({
           />
         ))}
       {clips.length === 0 && (
-        <p className="pointer-events-none absolute inset-0 grid place-items-center text-[12px] text-fg-faint">
-          {readOnly
-            ? "No shots placed yet"
-            : canEdit
-              ? "Select shot cards together with this timeline, then + Add selected"
-              : "Timeline is locked"}
+        <p className="pointer-events-none absolute inset-0 z-10 grid place-items-center">
+          <span className="rounded-[4px] bg-bg-elev/90 px-2 py-1 text-[12px] text-fg-faint">
+            {readOnly
+              ? "No shots placed yet"
+              : canEdit
+                ? "Shift-select shot cards with this timeline, then + Add selected"
+                : "Timeline is locked"}
+          </span>
         </p>
       )}
       {clips.map((k, i) => {
@@ -712,14 +753,14 @@ function ClipLane({
               missing ? " · the linked card was deleted" : ""
             }`}
             onPointerDown={(e) => startDrag(e, k, "move")}
-            className={`group/clip absolute bottom-2 top-2 flex min-w-[6px] touch-none select-none items-center overflow-hidden rounded-[5px] border pl-2 pr-1 text-[12px] font-semibold leading-tight transition-[background-color,box-shadow,color] duration-100 ${
+            className={`group/clip absolute bottom-2 top-2 flex min-w-[6px] touch-none select-none items-center overflow-hidden rounded-[4px] border pl-2 pr-1 text-[12px] font-semibold leading-tight transition-[background-color,box-shadow,color] duration-100 ${
               canEdit ? "cursor-grab active:cursor-grabbing" : "cursor-pointer"
             } ${
               missing
                 ? "border-dashed border-fg-faint bg-transparent font-normal italic text-fg-faint"
                 : isCurrent
                   ? "border-accent bg-accent text-white shadow-[0_0_16px_color-mix(in_oklch,var(--accent)_70%,transparent)]"
-                  : "border-fg/25 bg-[oklch(0.33_0.008_22)] text-fg hover:bg-[oklch(0.38_0.008_22)]"
+                  : "border-fg/25 bg-bg-elev-2 text-fg hover:bg-fg/15"
             } ${overlaps.has(k.id) ? "!border-danger ring-2 ring-danger" : ""}`}
             style={{
               left: pct(k.startBeat, total),
@@ -727,7 +768,7 @@ function ClipLane({
               boxShadow: tag && !isCurrent ? `inset 3px 0 0 ${tag}` : undefined,
             }}
           >
-            <span className={`truncate ${far ? "text-[16px]" : ""}`}>{shown}</span>
+            <span className={`truncate ${far ? "text-[15px]" : ""}`}>{shown}</span>
             {canEdit && (
               <>
                 <button
@@ -741,7 +782,7 @@ function ClipLane({
                       "Remove clip",
                     )
                   }
-                  className="absolute right-2 top-0.5 grid h-4 w-4 place-items-center rounded-full bg-bg/80 text-[11px] leading-none text-fg opacity-0 transition-opacity hover:bg-danger hover:text-white group-hover/clip:opacity-100 pointer-coarse:opacity-100"
+                  className="absolute right-2 top-0.5 grid h-4 w-4 place-items-center rounded-full bg-bg/80 text-[12px] leading-none text-fg opacity-0 transition-opacity hover:bg-danger hover:text-white group-hover/clip:opacity-100 pointer-coarse:opacity-100"
                 >
                   ×
                 </button>
@@ -769,7 +810,7 @@ function LowDetail({ c, ranges, total }: { c: TimelineContent; ranges: ReturnTyp
         {ranges.map((r) => (
           <div
             key={r.id}
-            className="absolute bottom-0 top-0 rounded-[5px]"
+            className="absolute bottom-0 top-0 rounded-[4px]"
             style={{
               left: pct(r.start, total),
               width: `calc(${pct(r.end - r.start, total)} - 4px)`,
@@ -815,7 +856,7 @@ function SectionEditor({
     update(next, "Reorder section");
   };
   const small =
-    "grid h-6 w-6 place-items-center rounded-[5px] text-[13px] text-fg-muted transition-colors hover:bg-fg/10 hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent";
+    "grid h-6 w-6 place-items-center rounded-[4px] text-[13px] text-fg-muted transition-colors hover:bg-fg/10 hover:text-fg disabled:opacity-30 disabled:hover:bg-transparent";
   return (
     <div className="mt-2 grid min-h-0 flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2 overflow-y-auto pb-1">
       {c.sections.map((s, i) => (

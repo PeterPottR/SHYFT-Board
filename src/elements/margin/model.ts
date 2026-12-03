@@ -59,7 +59,7 @@ export class MarginElement extends BoardElement<MarginContent> {
   readonly type = "margin";
   readonly label = "Margin";
   readonly contentSchema = MarginContent;
-  readonly defaultSize = { w: 280, h: 220 };
+  readonly defaultSize = { w: 280, h: 264 };
   readonly capabilities = {
     resizable: true,
     aspectLocked: false,
