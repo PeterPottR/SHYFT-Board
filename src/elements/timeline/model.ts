@@ -39,7 +39,7 @@ export class TimelineElement extends BoardElement<TimelineContent> {
   readonly type = "timeline";
   readonly label = "Timeline";
   readonly contentSchema = TimelineContent;
-  readonly defaultSize = { w: 960, h: 220 };
+  readonly defaultSize = { w: 960, h: 248 };
   readonly capabilities = {
     resizable: true,
     aspectLocked: false,
