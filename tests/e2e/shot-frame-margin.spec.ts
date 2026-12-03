@@ -62,6 +62,7 @@ test("shot frame: F creates it, aspect letterboxes, guides, uploaded image survi
 
 test("margin card: rate per creative day against target and floor, marked internal", async ({ page }) => {
   await newProject(page, `E2E margin ${Date.now()}`);
+  await page.getByRole("toolbar", { name: "Add elements" }).getByRole("button", { name: /Film/ }).click(); // Film ▾ group
   await page
     .getByRole("toolbar", { name: "Add elements" })
     .getByRole("button", { name: /^Margin/ })
@@ -87,6 +88,7 @@ test("margin card: rate per creative day against target and floor, marked intern
 
   // A new card is pre-filled with the last target and floor.
   await page.keyboard.press("Escape");
+  await page.getByRole("toolbar", { name: "Add elements" }).getByRole("button", { name: /Film/ }).click(); // Film ▾ group
   await page
     .getByRole("toolbar", { name: "Add elements" })
     .getByRole("button", { name: /^Margin/ })
