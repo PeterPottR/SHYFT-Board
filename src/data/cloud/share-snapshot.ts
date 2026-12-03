@@ -1,3 +1,4 @@
+import { isInternalElement } from "@/core/board/internal";
 import { COLLECTIONS, emptyDocState, type DocState } from "@/core/state";
 import { applyRemoteRows, type RemoteRow } from "./remote";
 
@@ -18,6 +19,17 @@ export function snapshotFor(state: DocState, projectId: string): DocState {
       if (c === "projects" ? r.id === projectId : r.projectId === projectId) target[r.id] = r;
     }
   }
+  return withoutInternal(snap);
+}
+
+/** Drops internal cards (margins, prices) plus every connector and comment that points at one. Mutates and returns `snap`. */
+function withoutInternal(snap: DocState): DocState {
+  const gone = new Set<string>();
+  for (const el of Object.values(snap.elements)) if (isInternalElement(el)) gone.add(el.id);
+  if (!gone.size) return snap;
+  for (const id of gone) delete snap.elements[id];
+  for (const cn of Object.values(snap.connectors)) if (gone.has(cn.fromId) || gone.has(cn.toId)) delete snap.connectors[cn.id];
+  for (const cm of Object.values(snap.comments)) if (gone.has(cm.elementId)) delete snap.comments[cm.id];
   return snap;
 }
 
@@ -25,7 +37,7 @@ export function snapshotFor(state: DocState, projectId: string): DocState {
 export function assetIdsIn(snap: DocState): string[] {
   const ids = new Set<string>();
   for (const el of Object.values(snap.elements)) {
-    if (el.type !== "image") continue;
+    if (el.type !== "image" && el.type !== "shot-frame") continue;
     const c = el.content as { assetId?: string; thumbId?: string | null };
     if (c.assetId) ids.add(c.assetId);
     if (c.thumbId) ids.add(c.thumbId);
@@ -52,5 +64,6 @@ export function parseSnapshot(json: unknown): DocState | null {
   }
   const snap = emptyDocState();
   applyRemoteRows(snap, rows);
+  withoutInternal(snap); // defence in depth: an old or tampered snapshot never shows an internal card
   return Object.keys(snap.projects).length === 1 ? snap : null;
 }
