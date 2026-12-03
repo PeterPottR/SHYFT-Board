@@ -10,8 +10,8 @@ import { extractPalette } from "./palette";
 const cmd = elementCommands(() => undefined);
 const GAP = 12;
 
-/** Reads an image card's thumbnail and adds its 5-colour palette as swatch cards in a row under it (one undo step). */
-export async function paletteFromImage(imageId: string): Promise<string[]> {
+/** The 5-colour palette of an image card's thumbnail (empty when it is not an image or has no pixels). */
+export async function readImagePalette(imageId: string): Promise<string[]> {
   const { bus, assets } = getWorkspace();
   const img = bus.state.elements[imageId];
   if (img?.type !== "image") return [];
@@ -31,6 +31,15 @@ export async function paletteFromImage(imageId: string): Promise<string[]> {
   } finally {
     bitmap.close();
   }
+  return colors;
+}
+
+/** Reads an image card's thumbnail and adds its 5-colour palette as swatch cards in a row under it (one undo step). */
+export async function paletteFromImage(imageId: string): Promise<string[]> {
+  const { bus } = getWorkspace();
+  const img = bus.state.elements[imageId];
+  if (img?.type !== "image") return [];
+  const colors = await readImagePalette(imageId);
   if (!colors.length) return [];
 
   const handler = elementRegistry.get("swatch").handler;

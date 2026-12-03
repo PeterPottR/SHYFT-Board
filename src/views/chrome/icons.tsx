@@ -6,6 +6,8 @@ const paths: Record<string, string> = {
   image: "M4 5h16v14H4zM4 15l4-4 5 5 3-3 4 4M15 9.5a1.5 1.5 0 100-.01",
   link: "M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1",
   column: "M5 4h6v16H5zM13 4h6v10h-6z",
+  sun: "M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 100-7M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4",
+  colourScript: "M3 6h18v12H3zM9 6v12M15 6v12M3 13h18",
   section: "M3 6h18M3 6v13h18V6M3 6V4h8v2",
   minus: "M5 12h14",
   plus: "M12 5v14M5 12h14",
