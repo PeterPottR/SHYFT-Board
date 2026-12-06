@@ -1,6 +1,7 @@
 "use client";
 
 import { create } from "zustand";
+import type { ConnectorSide } from "@/core/board/records";
 import type { Point, Rect } from "./geometry";
 import type { Guide } from "./snapping";
 
@@ -54,7 +55,13 @@ interface InteractionState {
   /** Screen-space marquee. */
   marquee: Rect | null;
   guides: readonly Guide[];
-  connectorDraft: { fromId: string; to: Point; targetId: string | null } | null;
+  connectorDraft: {
+    fromId: string;
+    fromSide?: ConnectorSide;
+    to: Point;
+    targetId: string | null;
+    toSide?: ConnectorSide;
+  } | null;
   panning: boolean;
 }
 

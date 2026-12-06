@@ -1,7 +1,7 @@
 "use client";
 
 import type { Draft } from "immer";
-import type { ColorTag, ConnectorRecord, ElementRecord } from "@/core/board/records";
+import type { ColorTag, ConnectorRecord, ConnectorSide, ElementRecord } from "@/core/board/records";
 import { createConnector } from "@/core/commands";
 import { newId, systemClock } from "@/core/ids";
 import type { DocState } from "@/core/state";
@@ -290,7 +290,12 @@ export function arrange(ids: readonly string[], kind: ArrangeKind): void {
   });
 }
 
-export function connect(rt: CanvasRuntime, fromId: string, toId: string): void {
+export function connect(
+  rt: CanvasRuntime,
+  fromId: string,
+  toId: string,
+  sides: { fromSide?: ConnectorSide; toSide?: ConnectorSide } = {},
+): void {
   const { bus } = getWorkspace();
   const exists = Object.values(bus.state.connectors).some(
     (c) => (c.fromId === fromId && c.toId === toId) || (c.fromId === toId && c.toId === fromId),
@@ -306,6 +311,8 @@ export function connect(rt: CanvasRuntime, fromId: string, toId: string): void {
     style: "solid",
     curved: true,
     label: "",
+    ...(sides.fromSide && { fromSide: sides.fromSide }),
+    ...(sides.toSide && { toSide: sides.toSide }),
     createdBy: "user",
     createdAt: now,
     updatedAt: now,

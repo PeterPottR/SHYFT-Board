@@ -66,6 +66,7 @@ export function ConnectorLayer() {
               rectOf(elements[draft.fromId]),
               draft.targetId && elements[draft.targetId] ? rectOf(elements[draft.targetId]) : draft.to,
               true,
+              { from: draft.fromSide, to: draft.toSide },
             ).d
           }
           fill="none"
@@ -80,7 +81,7 @@ export function ConnectorLayer() {
 }
 
 function ConnectorPath({ c, from, to, selected }: { c: ConnectorRecord; from: Rect; to: Rect; selected: boolean }) {
-  const g = connectorGeometry(from, to, c.curved);
+  const g = connectorGeometry(from, to, c.curved, { from: c.fromSide, to: c.toSide });
   const tag = c.color ?? "none";
   const width = c.width ?? DEFAULT_LINE_WIDTH;
   return (

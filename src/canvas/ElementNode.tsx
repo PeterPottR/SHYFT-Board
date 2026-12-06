@@ -85,10 +85,10 @@ function ConnectorHandles() {
   const off = "calc(-6px * var(--inv-zoom, 1))";
   return (
     <>
-      <span data-conn-handle className={`${dot} left-1/2 -translate-x-1/2`} style={{ top: off }} />
-      <span data-conn-handle className={`${dot} left-1/2 -translate-x-1/2`} style={{ bottom: off }} />
-      <span data-conn-handle className={`${dot} top-1/2 -translate-y-1/2`} style={{ left: off }} />
-      <span data-conn-handle className={`${dot} top-1/2 -translate-y-1/2`} style={{ right: off }} />
+      <span data-conn-handle="top" className={`${dot} left-1/2 -translate-x-1/2`} style={{ top: off }} />
+      <span data-conn-handle="bottom" className={`${dot} left-1/2 -translate-x-1/2`} style={{ bottom: off }} />
+      <span data-conn-handle="left" className={`${dot} top-1/2 -translate-y-1/2`} style={{ left: off }} />
+      <span data-conn-handle="right" className={`${dot} top-1/2 -translate-y-1/2`} style={{ right: off }} />
     </>
   );
 }

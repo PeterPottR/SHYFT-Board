@@ -5,6 +5,8 @@ import { linkInit } from "@/elements/link/model";
 import { parseVideoUrl } from "@/elements/link/parse";
 import { getWorkspace } from "@/state/workspace";
 import { connect, createElementAt, duplicate, importImageUrl, importImages, lookup, moveCommit, resizeCommit } from "./actions";
+import { ConnectorSide } from "@/core/board/records";
+import { nearestSide } from "./connectorPath";
 import { clamp, containsRect, inflate, intersects, rectFromPoints, union, type Point, type Rect } from "./geometry";
 import { stackContainerAt, stackIndexAt, withDescendants } from "./operations";
 import type { CanvasRuntime } from "./runtime";
@@ -16,9 +18,10 @@ type Mode =
   | { kind: "pan"; last: Point }
   | { kind: "press"; start: Point; id: string | null; alt: boolean }
   | { kind: "drag"; ids: string[]; all: Set<string>; startWorld: Point; startBox: Rect; snap: Rect[] }
-  | { kind: "marquee"; start: Point; additive: boolean; base: readonly string[] }
+  // clickId: a shift-press on a section body that may turn out to be a click (toggle the section) rather than a marquee.
+  | { kind: "marquee"; start: Point; additive: boolean; base: readonly string[]; clickId?: string }
   | { kind: "resize"; id: string; start: Rect; startWorld: Point; aspect: number | null; snap: Rect[] }
-  | { kind: "connect"; fromId: string }
+  | { kind: "connect"; fromId: string; fromSide?: ConnectorSide }
   | { kind: "pinch"; mid: Point; dist: number };
 
 const DRAG_THRESHOLD = 3;
@@ -158,11 +161,14 @@ export class InputController {
       return;
     }
 
-    if (target.closest("[data-conn-handle]")) {
+    const handle = target.closest<HTMLElement>("[data-conn-handle]");
+    if (handle) {
       const fromId = this.elementIdAt(target);
       if (fromId) {
-        this.mode = { kind: "connect", fromId };
-        useInteraction.setState({ connectorDraft: { fromId, to: this.world(e), targetId: null } });
+        const side = ConnectorSide.safeParse(handle.dataset.connHandle);
+        const fromSide = side.success ? side.data : undefined;
+        this.mode = { kind: "connect", fromId, fromSide };
+        useInteraction.setState({ connectorDraft: { fromId, fromSide, to: this.world(e), targetId: null } });
         return;
       }
     }
@@ -175,6 +181,17 @@ export class InputController {
     }
 
     const id = this.elementIdAt(target);
+    // Shift + drag on a section's body draws a marquee inside it (selects the cards within) instead of moving it.
+    if (
+      id &&
+      e.shiftKey &&
+      e.pointerType !== "touch" &&
+      !target.closest("[data-title-region]") &&
+      lookup(getWorkspace().bus.state.elements[id]?.type ?? "")?.capabilities.childLayout === "free"
+    ) {
+      this.mode = { kind: "marquee", start: this.local(e), additive: true, base: selection.get().ids, clickId: id };
+      return;
+    }
     if (id) {
       const sel = selection.get();
       if (e.shiftKey) selection.toggle(id);
@@ -261,7 +278,12 @@ export class InputController {
         const over = this.elementIdAt(target);
         const state = getWorkspace().bus.state;
         const ok = over && over !== m.fromId && lookup(state.elements[over]?.type ?? "")?.capabilities.connectable;
-        useInteraction.setState({ connectorDraft: { fromId: m.fromId, to: this.world(e), targetId: ok ? over : null } });
+        const to = this.world(e);
+        // The end lands on the side of the target nearest to where the pointer is, and stays there.
+        const toSide = ok ? nearestSide(state.elements[over], to) : undefined;
+        useInteraction.setState({
+          connectorDraft: { fromId: m.fromId, fromSide: m.fromSide, to, targetId: ok ? over : null, toSide },
+        });
         return;
       }
     }
@@ -366,7 +388,13 @@ export class InputController {
       case "connect": {
         const d = useInteraction.getState().connectorDraft;
         resetInteraction();
-        if (d?.targetId) connect(this.rt, d.fromId, d.targetId);
+        if (d?.targetId) connect(this.rt, d.fromId, d.targetId, { fromSide: d.fromSide, toSide: d.toSide });
+        break;
+      }
+      case "marquee": {
+        const drawn = useInteraction.getState().marquee;
+        resetInteraction();
+        if (!drawn && m.clickId) selection.toggle(m.clickId);
         break;
       }
       default:

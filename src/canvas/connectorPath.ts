@@ -1,3 +1,4 @@
+import type { ConnectorSide } from "@/core/board/records";
 import { center, type Point, type Rect } from "./geometry";
 
 export interface ConnectorGeometry {
@@ -9,7 +10,7 @@ export interface ConnectorGeometry {
   angle: number;
 }
 
-type Side = "left" | "right" | "top" | "bottom";
+type Side = ConnectorSide;
 
 function anchor(r: Rect, side: Side): Point {
   switch (side) {
@@ -31,16 +32,35 @@ const normal: Record<Side, Point> = {
   bottom: { x: 0, y: 1 },
 };
 
-/** Picks facing sides and builds a smooth cubic bezier (or a straight line) between two rects. */
-export function connectorGeometry(a: Rect, b: Rect | Point, curved: boolean): ConnectorGeometry {
+/** Side of `r` nearest to `p` (by distance to each edge's midpoint line). */
+export function nearestSide(r: Rect, p: Point): Side {
+  const d: [Side, number][] = [
+    ["left", Math.abs(p.x - r.x)],
+    ["right", Math.abs(p.x - (r.x + r.w))],
+    ["top", Math.abs(p.y - r.y)],
+    ["bottom", Math.abs(p.y - (r.y + r.h))],
+  ];
+  return d.reduce((best, x) => (x[1] < best[1] ? x : best))[0];
+}
+
+/**
+ * Builds a smooth cubic bezier (or a straight line) between two rects. Fixed sides (where the user drew from and
+ * dropped on) are kept; a missing side falls back to the facing side.
+ */
+export function connectorGeometry(
+  a: Rect,
+  b: Rect | Point,
+  curved: boolean,
+  sides: { from?: Side; to?: Side } = {},
+): ConnectorGeometry {
   const ca = center(a);
   const isRect = "w" in b;
   const cb = isRect ? center(b) : b;
   const dx = cb.x - ca.x;
   const dy = cb.y - ca.y;
   const horizontal = Math.abs(dx) > Math.abs(dy);
-  const sa: Side = horizontal ? (dx > 0 ? "right" : "left") : dy > 0 ? "bottom" : "top";
-  const sb: Side = horizontal ? (dx > 0 ? "left" : "right") : dy > 0 ? "top" : "bottom";
+  const sa: Side = sides.from ?? (horizontal ? (dx > 0 ? "right" : "left") : dy > 0 ? "bottom" : "top");
+  const sb: Side = sides.to ?? (horizontal ? (dx > 0 ? "left" : "right") : dy > 0 ? "top" : "bottom");
   const from = anchor(a, sa);
   const to = isRect ? anchor(b, sb) : b;
   const dist = Math.hypot(to.x - from.x, to.y - from.y);

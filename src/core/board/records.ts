@@ -86,6 +86,8 @@ export const ElementRecord = z.object({
 export type ElementRecord<TContent = unknown> = Omit<z.infer<typeof ElementRecord>, "content"> & { content: TContent };
 
 export const ConnectorStyle = z.enum(["solid", "dashed"]);
+export const ConnectorSide = z.enum(["left", "right", "top", "bottom"]);
+export type ConnectorSide = z.infer<typeof ConnectorSide>;
 export const ConnectorRecord = z.object({
   id: z.string(),
   projectId: z.string(),
@@ -98,6 +100,9 @@ export const ConnectorRecord = z.object({
   /** Line colour ("none"/missing = default white) and stroke width in px; optional so older connectors still parse. */
   color: ColorTag.optional(),
   width: z.number().min(0.5).max(12).optional(),
+  /** Sides the line was drawn from / dropped on; missing = facing sides picked automatically. */
+  fromSide: ConnectorSide.optional(),
+  toSide: ConnectorSide.optional(),
   createdBy: Actor,
   ...Timestamps,
 });

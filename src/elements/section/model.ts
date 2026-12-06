@@ -16,7 +16,7 @@ export class SectionElement extends BoardElement<SectionContent> {
   readonly capabilities = {
     resizable: true,
     aspectLocked: false,
-    connectable: false,
+    connectable: true,
     containsChildren: true,
     childLayout: "free" as const,
     editableText: true,

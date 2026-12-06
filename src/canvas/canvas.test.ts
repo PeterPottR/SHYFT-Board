@@ -80,3 +80,18 @@ describe("arrange", () => {
     expect(moves[2]).toMatchObject({ x: 0, y: 50 });
   });
 });
+
+describe("connector sides", () => {
+  it("nearest side of a rect to a point; fixed sides win over facing sides", async () => {
+    const { connectorGeometry, nearestSide } = await import("./connectorPath");
+    const r = { x: 0, y: 0, w: 200, h: 100 };
+    expect(nearestSide(r, { x: 100, y: 4 })).toBe("top");
+    expect(nearestSide(r, { x: 196, y: 50 })).toBe("right");
+    expect(nearestSide(r, { x: 100, y: 120 })).toBe("bottom");
+    const b = { x: 600, y: 0, w: 200, h: 100 };
+    expect(connectorGeometry(r, b, false).from).toEqual({ x: 200, y: 50 }); // auto: facing right side
+    const g = connectorGeometry(r, b, false, { from: "bottom", to: "top" });
+    expect(g.from).toEqual({ x: 100, y: 100 });
+    expect(g.to).toEqual({ x: 700, y: 0 });
+  });
+});

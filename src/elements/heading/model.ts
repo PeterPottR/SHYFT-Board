@@ -17,7 +17,7 @@ export class HeadingElement extends BoardElement<HeadingContent> {
   readonly capabilities = {
     resizable: true,
     aspectLocked: false,
-    connectable: false,
+    connectable: true,
     containsChildren: false,
     editableText: true,
   };
