@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { addTool } from "./fieldDay";
 
 async function newProject(page: Page, title: string) {
   await page.goto("/");
@@ -7,11 +8,10 @@ async function newProject(page: Page, title: string) {
   await expect(page.locator("[data-canvas-viewport]")).toBeVisible();
 }
 const cards = (page: Page) => page.locator("[data-el-id]");
-const toolbar = (page: Page) => page.getByRole("toolbar", { name: "Add elements" });
 
 test("double-clicking a card edits it instead of creating a new one", async ({ page }) => {
   await newProject(page, `QA dbl ${Date.now()}`);
-  await toolbar(page).getByRole("button", { name: /^Note/ }).click();
+  await addTool(page, /^Note/);
   await page.keyboard.type("First");
   await page.keyboard.press("Escape");
   await cards(page).first().dblclick();
@@ -23,11 +23,11 @@ test("double-clicking a card edits it instead of creating a new one", async ({ p
 
 test("empty notes disappear when editing ends; locked cards survive delete", async ({ page }) => {
   await newProject(page, `QA lock ${Date.now()}`);
-  await toolbar(page).getByRole("button", { name: /^Note/ }).click();
+  await addTool(page, /^Note/);
   await page.keyboard.press("Escape");
   await expect(cards(page)).toHaveCount(0);
 
-  await toolbar(page).getByRole("button", { name: /^Note/ }).click();
+  await addTool(page, /^Note/);
   await page.keyboard.type("Keep me");
   await page.keyboard.press("Escape");
   await cards(page).first().click();
@@ -38,9 +38,7 @@ test("empty notes disappear when editing ends; locked cards survive delete", asy
 
 test("checklist: one item per line, ticked on the canvas, persisted", async ({ page }) => {
   await newProject(page, `QA check ${Date.now()}`);
-  await toolbar(page)
-    .getByRole("button", { name: /^Checklist/ })
-    .click();
+  await addTool(page, /^Checklist/);
   await page.keyboard.type("Batteries\nND filters\nSlider");
   await page.keyboard.press("Escape");
   const box = page.getByRole("checkbox", { name: "ND filters" });

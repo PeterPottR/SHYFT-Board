@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { addTool } from "./fieldDay";
 
 async function newProject(page: Page, title: string) {
   await page.goto("/");
@@ -62,11 +63,7 @@ test("shot frame: F creates it, aspect letterboxes, guides, uploaded image survi
 
 test("margin card: rate per creative day against target and floor, marked internal", async ({ page }) => {
   await newProject(page, `E2E margin ${Date.now()}`);
-  await page.getByRole("toolbar", { name: "Add elements" }).getByRole("button", { name: /Film/ }).click(); // Film ▾ group
-  await page
-    .getByRole("toolbar", { name: "Add elements" })
-    .getByRole("button", { name: /^Margin/ })
-    .click();
+  await addTool(page, /^Margin/);
   const card = page.locator("[data-el-id]");
   await expect(card).toHaveCount(1);
   await expect(card.locator("[data-internal]")).toBeVisible();
@@ -88,11 +85,7 @@ test("margin card: rate per creative day against target and floor, marked intern
 
   // A new card is pre-filled with the last target and floor.
   await page.keyboard.press("Escape");
-  await page.getByRole("toolbar", { name: "Add elements" }).getByRole("button", { name: /Film/ }).click(); // Film ▾ group
-  await page
-    .getByRole("toolbar", { name: "Add elements" })
-    .getByRole("button", { name: /^Margin/ })
-    .click();
+  await addTool(page, /^Margin/);
   await expect(page.locator("[data-el-id]")).toHaveCount(2);
   await page.keyboard.press("Escape");
   await expect(page.locator("[data-el-id]").last()).toContainText("Target €900 · Floor €1,100");

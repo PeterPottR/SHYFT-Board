@@ -109,7 +109,7 @@ export function ProjectList() {
   }
 
   return (
-    <div className="min-h-dvh">
+    <div className="dot-grid min-h-dvh">
       <header className="anim-fade box-content flex h-16 items-center pt-[env(safe-area-inset-top)] border-b border-border px-6 sm:px-10">
         <Wordmark />
         {session ? (
@@ -130,13 +130,13 @@ export function ProjectList() {
         </p>
         <h1 className="mt-6 leading-[0.9]">
           <span
-            className="anim-rise block font-serif text-[clamp(34px,5vw,64px)] italic text-fg"
+            className="anim-rise block text-[clamp(30px,4.4vw,56px)] font-medium tracking-[-0.03em] text-fg"
             style={{ ["--d" as string]: "140ms" }}
           >
             Plan the shoot,
           </span>
           <span
-            className="block font-display text-[clamp(44px,8vw,104px)] font-bold uppercase tracking-[-0.02em]"
+            className="block mt-2 font-display text-[clamp(44px,8vw,104px)] font-extrabold uppercase tracking-[0.01em]"
             aria-label={HEADLINE}
           >
             {HEADLINE.split(" ").map((word, w, words) => {
@@ -185,7 +185,7 @@ export function ProjectList() {
           </label>
           <button
             disabled={creating}
-            className="label-caps h-11 rounded-[var(--radius)] bg-brand px-6 text-white transition-[background-color,transform] duration-300 ease-cine hover:bg-brand-hover active:scale-[0.97] disabled:opacity-60"
+            className="label-caps h-11 rounded-full bg-brand px-6 text-white transition-[background-color,transform] duration-300 ease-cine hover:bg-brand-hover active:scale-[0.97] disabled:opacity-60"
           >
             Create project
           </button>
@@ -204,7 +204,9 @@ export function ProjectList() {
             >
               {exampleStatus ?? "+ Example board"}
             </button>
-            <span className="text-xs tabular-nums text-fg-faint">{projects ? String(projects.length).padStart(2, "0") : ""}</span>
+            <span className="font-mono text-xs tabular-nums text-fg-faint">
+              {projects ? String(projects.length).padStart(2, "0") : ""}
+            </span>
           </div>
           {localOnly.length > 0 && (
             <div className="anim-rise-sm flex flex-wrap items-center justify-between gap-3 border-b border-border py-4 text-sm">
@@ -215,7 +217,7 @@ export function ProjectList() {
               <button
                 onClick={() => void upload()}
                 disabled={!!uploading && uploading.startsWith("Uploading")}
-                className="label-caps rounded-[var(--radius)] border border-border-strong px-4 py-2 text-fg transition-colors hover:border-accent hover:text-accent disabled:opacity-60"
+                className="label-caps rounded-full border border-border-strong px-4 py-2 text-fg transition-colors hover:border-accent hover:text-accent disabled:opacity-60"
               >
                 {uploading ?? "Upload to cloud"}
               </button>
@@ -275,7 +277,7 @@ function DeleteProject({ title, onDelete }: { title: string; onDelete: () => Pro
         onClick={() => setConfirm(true)}
         aria-label={`Delete project ${title}`}
         title="Delete project"
-        className="absolute right-0 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-[4px] text-fg-faint opacity-0 transition-[opacity,color,background-color] duration-200 hover:bg-bg-elev-2 hover:text-danger focus-visible:opacity-100 group-hover/row:opacity-100 max-sm:opacity-100"
+        className="absolute right-0 top-1/2 grid h-9 w-9 -translate-y-1/2 place-items-center rounded-full text-fg-faint opacity-0 transition-[opacity,color,background-color] duration-200 hover:bg-bg-elev-2 hover:text-danger focus-visible:opacity-100 group-hover/row:opacity-100 max-sm:opacity-100"
       >
         <Icon name="trash" size={16} />
       </button>
@@ -298,7 +300,7 @@ function DeleteProject({ title, onDelete }: { title: string; onDelete: () => Pro
             setConfirm(false);
           });
         }}
-        className="label-caps rounded-[var(--radius)] bg-brand px-3 py-2 text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
+        className="label-caps rounded-full bg-brand px-3 py-2 text-white transition-colors hover:bg-brand-hover disabled:opacity-60"
       >
         Delete
       </button>

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openTools } from "./fieldDay";
 
 const zoomLevel = (page: Page) => page.getByRole("button", { name: "Zoom level" });
 // The list stays mounted (hidden) under cacheComponents, so pick the visible wordmark.
@@ -88,7 +89,7 @@ test("phone selection toolbar never scrolls sideways", async ({ page }) => {
   expect(box.x + box.width).toBeLessThanOrEqual(390);
   for (const name of ["Colour", "Extract palette", "Duplicate", "Delete", "More actions"]) {
     const b = (await bar.getByRole("button", { name, exact: true }).boundingBox())!;
-    expect(b.height).toBeGreaterThanOrEqual(43.5) // sub-pixel layout rounding;
+    expect(b.height).toBeGreaterThanOrEqual(43.5); // sub-pixel layout rounding;
   }
   await bar.getByRole("button", { name: "More actions" }).click();
   await expect(bar.getByRole("button", { name: "Lock" })).toBeVisible();
@@ -96,17 +97,20 @@ test("phone selection toolbar never scrolls sideways", async ({ page }) => {
 
 test("? opens the shortcut sheet with every creation shortcut", async ({ page }) => {
   await newProject(page, `E2E shortcuts ${Date.now()}`);
-  // Every toolbar tool advertises its key as "Label (K)"; all of them must be in the sheet.
-  const titles = await page
-    .getByRole("toolbar", { name: "Add elements" })
+  // Every wheel tool advertises its key as "Label (K)"; all of them must be in the sheet.
+  const titles = await (
+    await openTools(page)
+  )
     .locator("button[title$=')']")
     .evaluateAll((els) => els.map((e) => e.getAttribute("title")!.match(/\((\w)\)$/)?.[1]).filter(Boolean) as string[]);
   expect(titles.length).toBeGreaterThanOrEqual(8);
+  await page.keyboard.press("Escape"); // close the wheel
   await page.keyboard.press("?");
   const sheet = page.getByRole("dialog", { name: "Keyboard shortcuts" });
   await expect(sheet).toBeVisible();
-  const create = sheet.getByRole("region", { name: "Create" });
-  for (const key of titles) await expect(create.locator("kbd", { hasText: new RegExp(`^${key}$`) })).toHaveCount(1);
+  await expect(sheet.getByRole("region", { name: "Create" })).toContainText("Tool wheel");
+  // Core tools are under Create, the wheel's outer-ring film tools under Film.
+  for (const key of titles) await expect(sheet.locator("kbd", { hasText: new RegExp(`^${key}$`) })).toHaveCount(1);
   // Keys typed while the sheet is open never create cards.
   await page.keyboard.press("n");
   await expect(page.locator("[data-el-id]")).toHaveCount(0);
@@ -182,7 +186,10 @@ test("the zoom readout is a menu: 100 % sets zoom to 1", async ({ page }) => {
   await page.getByLabel("Zoom out").click();
   await expect(zoomLevel(page)).toHaveText("80%");
   await zoomLevel(page).click();
-  await page.getByRole("menu", { name: "Zoom" }).getByRole("menuitem", { name: /^100 %/ }).click();
+  await page
+    .getByRole("menu", { name: "Zoom" })
+    .getByRole("menuitem", { name: /^100 %/ })
+    .click();
   await expect(zoomLevel(page)).toHaveText("100%");
   await expect(page.getByRole("menu", { name: "Zoom" })).toHaveCount(0);
 });

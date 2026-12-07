@@ -41,7 +41,7 @@ export function ShareButton({ projectId }: { projectId: string }) {
         aria-haspopup="dialog"
         aria-label="Share"
         title="Share a view-only link"
-        className={`label-caps flex items-center gap-1.5 rounded-[4px] px-2 py-1 transition-colors ${
+        className={`label-caps flex items-center gap-1.5 rounded-full px-2 py-1 transition-colors ${
           shared
             ? "bg-brand text-white hover:bg-brand-hover"
             : "border border-border text-fg-muted hover:border-border-strong hover:text-fg"
@@ -161,13 +161,11 @@ function SharePanel({
               value={link}
               aria-label="Share link"
               onFocus={(e) => e.currentTarget.select()}
-              className="h-9 min-w-0 flex-1 rounded-[4px] border border-border bg-bg px-2 text-xs text-fg outline-none focus:border-accent"
+              className="h-9 min-w-0 flex-1 rounded-full border border-border bg-bg px-2 text-xs text-fg outline-none focus:border-accent"
             />
             <button
-              onClick={() =>
-                copy(link, "link")
-              }
-              className="label-caps h-9 rounded-[4px] bg-brand px-3 text-white transition-colors hover:bg-brand-hover"
+              onClick={() => copy(link, "link")}
+              className="label-caps h-9 rounded-full bg-brand px-3 text-white transition-colors hover:bg-brand-hover"
             >
               {copied === "link" ? "Copied" : "Copy"}
             </button>
@@ -175,7 +173,7 @@ function SharePanel({
           <button
             onClick={() => copy(`${link}?present=1`, "present")}
             title="The link opens straight into presenter mode: sections become slides"
-            className="label-caps mt-2 flex h-9 w-full items-center justify-center gap-2 rounded-[4px] border border-border text-fg-muted transition-colors hover:border-border-strong hover:text-fg"
+            className="label-caps mt-2 flex h-9 w-full items-center justify-center gap-2 rounded-full border border-border text-fg-muted transition-colors hover:border-border-strong hover:text-fg"
           >
             <svg width="9" height="9" viewBox="0 0 12 12" aria-hidden>
               <path d="M3 1.8v8.4L10 6z" fill="currentColor" />
@@ -216,7 +214,7 @@ function SharePanel({
                   <button
                     onClick={() => void stop()}
                     disabled={busy}
-                    className="label-caps rounded-[4px] bg-brand px-3 py-1.5 text-white hover:bg-brand-hover"
+                    className="label-caps rounded-full bg-brand px-3 py-1.5 text-white hover:bg-brand-hover"
                   >
                     Stop sharing
                   </button>

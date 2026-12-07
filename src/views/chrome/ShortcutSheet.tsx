@@ -30,16 +30,17 @@ function groups(readOnly: boolean): [string, Row[]][] {
     .list()
     .filter((t) => t.view.shortcut || t.view.toolbar)
     .sort((a, b) => (a.view.toolbar?.order ?? 99) - (b.view.toolbar?.order ?? 99));
-  // Toolbar orders 10–19 are the film tools (same grouping as the toolbar's Film ▾ menu).
+  // Toolbar orders 10–19 are the film tools (the tool wheel's outer ring, the phone toolbar's Film ▾ menu).
   const isFilm = (order = 0) => order >= 10 && order < 20;
   const create: Row[] = types
     .filter((t) => t.view.shortcut && !isFilm(t.view.toolbar?.order))
     .map((t) => [t.view.shortcut!.toUpperCase(), t.handler.type === "image" ? `${t.handler.label} (file picker)` : t.handler.label]);
   create.push(["Double-click", "Note"]);
+  create.push([`${mod} + right-click`, "Tool wheel: flick toward a tool"]);
   const filmTypes = types.filter((t) => isFilm(t.view.toolbar?.order));
   const film: Row[] = filmTypes.filter((t) => t.view.shortcut).map((t) => [t.view.shortcut!.toUpperCase(), t.handler.label]);
   const menuOnly = filmTypes.filter((t) => !t.view.shortcut).map((t, i) => (i ? t.handler.label.toLowerCase() : t.handler.label));
-  if (menuOnly.length) film.push([`Film ▾ / ${mod}K`, menuOnly.join(", ")]);
+  if (menuOnly.length) film.push([`Wheel / ${mod}K`, menuOnly.join(", ")]);
   return [
     ["Create", create],
     ["Navigate", navigate],

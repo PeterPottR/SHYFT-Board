@@ -21,7 +21,7 @@ import {
   toggleLock,
 } from "./actions";
 import { MIN_ZOOM } from "./camera";
-import { union } from "./geometry";
+import { union, type Point } from "./geometry";
 import { fitCamera, initialCamera } from "./initialView";
 import type { InputController } from "./input";
 import type { CanvasRuntime } from "./runtime";
@@ -57,12 +57,12 @@ export function openingCamera(rt: CanvasRuntime) {
 /** Window events other chrome listens for (cross-track contract). */
 export const openShortcuts = () => window.dispatchEvent(new Event("shyft:open-shortcuts"));
 
-export function openImagePicker(rt: CanvasRuntime) {
+export function openImagePicker(rt: CanvasRuntime, at?: Point) {
   const input = document.createElement("input");
   input.type = "file";
   input.accept = "image/*";
   input.multiple = true;
-  input.onchange = () => void importImages(rt, [...(input.files ?? [])], viewCenter(rt));
+  input.onchange = () => void importImages(rt, [...(input.files ?? [])], at ?? viewCenter(rt));
   input.click();
 }
 

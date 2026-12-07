@@ -3,7 +3,7 @@
 import { getWorkspace, useWorkspaceMeta } from "@/state/workspace";
 
 const btn =
-  "grid h-8 w-8 place-items-center rounded-[4px] text-fg-muted transition-[color,background-color,transform] duration-200 hover:bg-bg-elev-2 hover:text-fg active:scale-90 disabled:pointer-events-none disabled:opacity-30";
+  "grid h-8 w-8 place-items-center rounded-full text-fg-muted transition-[color,background-color,transform] duration-200 hover:bg-bg-elev-2 hover:text-fg active:scale-90 disabled:pointer-events-none disabled:opacity-30";
 
 export function UndoRedo() {
   const { canUndo, canRedo, undoLabel, redoLabel } = useWorkspaceMeta();

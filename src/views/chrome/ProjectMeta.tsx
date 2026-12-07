@@ -13,7 +13,7 @@ export function ProjectTitle({ project }: { project: ProjectRecord }) {
       <button
         onClick={() => setEditing(true)}
         title="Rename project"
-        className="anim-fade min-w-0 truncate rounded-[4px] px-1.5 py-0.5 text-left font-medium tracking-tight transition-colors hover:bg-bg-elev-2"
+        className="anim-fade min-w-0 truncate rounded-full px-1.5 py-0.5 text-left font-medium tracking-tight transition-colors hover:bg-bg-elev-2"
       >
         {project.title}
       </button>
@@ -37,7 +37,7 @@ export function ProjectTitle({ project }: { project: ProjectRecord }) {
         if (e.key === "Enter") e.currentTarget.blur();
         if (e.key === "Escape") setEditing(false);
       }}
-      className="min-w-0 max-w-md flex-1 rounded-[4px] border border-accent/60 bg-bg-elev px-1.5 py-0.5 font-medium tracking-tight outline-none"
+      className="min-w-0 max-w-md flex-1 rounded-full border border-accent/60 bg-bg-elev px-1.5 py-0.5 font-medium tracking-tight outline-none"
     />
   );
 }
@@ -53,7 +53,7 @@ export function ProjectStatusSelect({ project }: { project: ProjectRecord }) {
           updateProject({ id: project.id, patch: { status: e.target.value as ProjectRecord["status"] } }),
         )
       }
-      className="label-caps cursor-pointer rounded-[4px] border border-border bg-bg py-1 pl-2 pr-1 text-fg-muted outline-none transition-colors hover:border-border-strong hover:text-fg"
+      className="label-caps cursor-pointer rounded-full border border-border bg-bg py-1 pl-2 pr-1 text-fg-muted outline-none transition-colors hover:border-border-strong hover:text-fg"
     >
       {ProjectStatus.options.map((s) => (
         <option key={s} value={s}>

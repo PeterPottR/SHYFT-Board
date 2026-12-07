@@ -1,16 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Bodoni_Moda, Jost } from "next/font/google";
+import { Doto, Space_Grotesk, Space_Mono } from "next/font/google";
 import { NoPageZoom } from "@/views/NoPageZoom";
 import "./globals.css";
 
-// SHYFT brand type: Jost for UI, Bodoni Moda italic for accent words; display is Helvetica Neue (system stack in CSS).
-const jost = Jost({ variable: "--font-jost", subsets: ["latin", "latin-ext"] });
-const bodoni = Bodoni_Moda({
-  variable: "--font-bodoni",
-  subsets: ["latin", "latin-ext"],
-  style: ["italic"],
-  weight: ["400", "500"],
-});
+// Nothing-style type (nothing.tech): grotesk UI, mono labels, dot-matrix display. Free stand-ins for NType / Ndot.
+const grotesk = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin", "latin-ext"] });
+const mono = Space_Mono({ variable: "--font-mono-face", subsets: ["latin", "latin-ext"], weight: ["400", "700"] });
+const dot = Doto({ variable: "--font-dot", subsets: ["latin", "latin-ext"], weight: ["600", "800"] });
 
 export const metadata: Metadata = {
   title: "SHYFT Board",
@@ -21,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0d0b0b",
+  themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
   // The canvas owns pinch-zoom; page zoom would fight it on phones.
@@ -32,7 +28,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${jost.variable} ${bodoni.variable} h-full antialiased`}>
+    <html lang="en" className={`${grotesk.variable} ${mono.variable} ${dot.variable} h-full antialiased`}>
       <body className="min-h-full bg-bg text-fg">
         <NoPageZoom />
         {children}

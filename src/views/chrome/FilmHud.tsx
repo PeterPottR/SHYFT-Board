@@ -16,7 +16,11 @@ import { Icon } from "./icons";
 function useScenes(rt: CanvasRuntime): Slide[] {
   const elements = useDoc((s) => s.elements);
   return useMemo(
-    () => buildSlides(Object.values(elements).filter((e) => e.boardId === rt.boardId), elementText),
+    () =>
+      buildSlides(
+        Object.values(elements).filter((e) => e.boardId === rt.boardId),
+        elementText,
+      ),
     [elements, rt.boardId],
   );
 }
@@ -30,7 +34,11 @@ function useCurrentScene(rt: CanvasRuntime, scenes: Slide[]): number {
       rt.camera.screenToWorld({ x: w / 2, y: h / 2 }),
     );
   };
-  return useSyncExternalStore((l) => rt.camera.subscribe(l), get, () => -1);
+  return useSyncExternalStore(
+    (l) => rt.camera.subscribe(l),
+    get,
+    () => -1,
+  );
 }
 
 /** "Takes": undoable actions since the board opened (typing bursts of one action count once, like History merging). */
@@ -128,14 +136,14 @@ function FilmStrip({ rt, scenes, current }: { rt: CanvasRuntime; scenes: Slide[]
         aria-label={open ? "Hide film strip" : "Show film strip"}
         title={open ? "Hide film strip" : "Film strip"}
         onClick={() => setOpen((o) => !o)}
-        className="grid h-8 w-8 shrink-0 place-items-center rounded-[4px] border border-border bg-bg-elev/90 text-fg-muted shadow-[0_12px_40px_oklch(0_0_0/0.55)] backdrop-blur transition-colors hover:bg-bg-elev-2 hover:text-fg"
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-border bg-bg-elev/90 text-fg-muted shadow-[0_12px_40px_oklch(0_0_0/0.55)] backdrop-blur transition-colors hover:bg-bg-elev-2 hover:text-fg"
       >
         <Icon name="film" size={16} />
       </button>
       {open && (
         <nav
           aria-label="Scenes"
-          className="anim-fade max-w-[min(56vw,40rem)] overflow-hidden rounded-[4px] border border-border bg-[oklch(0.1_0.004_22)] shadow-[0_12px_40px_oklch(0_0_0/0.55)]"
+          className="anim-fade max-w-[min(56vw,40rem)] overflow-hidden rounded-xl border border-border bg-[oklch(0.1_0.004_22)] shadow-[0_12px_40px_oklch(0_0_0/0.55)]"
         >
           <div className="sprocket" aria-hidden />
           <div className="flex gap-1.5 overflow-x-auto px-1.5 py-1 [scrollbar-width:none]">

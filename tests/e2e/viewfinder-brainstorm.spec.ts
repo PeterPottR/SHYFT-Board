@@ -5,7 +5,7 @@ const worldTransform = (page: Page) =>
   page.locator("[data-canvas-viewport] > div").first().evaluate((el) => (el as HTMLElement).style.transform);
 
 test.describe("phone (390×844)", () => {
-  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }); // touch: bottom toolbar, no wheel
 
   test("the Present button never covers the Film menu or the zoom controls", async ({ page }) => {
     await page.goto("/");

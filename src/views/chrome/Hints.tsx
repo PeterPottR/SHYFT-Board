@@ -57,7 +57,7 @@ export function Hints() {
         aria-label="Dismiss tip"
         title="Got it"
         onClick={() => dismissHint(id)}
-        className="grid h-11 w-11 shrink-0 place-items-center rounded-[4px] text-fg-faint hover:bg-bg-elev-2 hover:text-fg"
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-fg-faint hover:bg-bg-elev-2 hover:text-fg"
       >
         <Icon name="close" size={14} />
       </button>

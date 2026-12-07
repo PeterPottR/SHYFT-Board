@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openFieldDay } from "./fieldDay";
+import { openTools, openFieldDay } from "./fieldDay";
 
 test.describe("desktop chrome", () => {
   test.use({ viewport: { width: 1440, height: 900 } });
@@ -54,9 +54,8 @@ test.describe("desktop chrome", () => {
 
   test("toolbar has a labelled Search tile; background sliders fill only up to the thumb", async ({ page }) => {
     await openFieldDay(page);
-    await expect(page.getByRole("toolbar", { name: "Add elements" }).getByRole("button", { name: "Command palette" })).toContainText(
-      "Search",
-    );
+    await expect((await openTools(page)).getByRole("menuitem", { name: "Command palette" })).toBeVisible();
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Board background" }).click();
     await page.locator("[data-texture-id]").nth(1).click();
     const blur = page.getByRole("slider", { name: "Blur" });
@@ -74,6 +73,7 @@ test.describe("phone chrome", () => {
     await expect(page.getByTestId("slate")).toBeHidden();
     await expect(page.getByTestId("film-frame").first()).toBeHidden();
     const cards = await page.locator("[data-el-id]").count();
+    // Touch screens keep the bottom toolbar (no right-click for the tool wheel).
     await page.getByRole("toolbar", { name: "Add elements" }).getByRole("button", { name: "Film" }).click();
     // No force: fails if anything (zoom HUD, Present button) intercepts the pointer.
     await page.getByRole("menu", { name: "Film tools" }).getByRole("button", { name: "Margin" }).click({ timeout: 3000 });

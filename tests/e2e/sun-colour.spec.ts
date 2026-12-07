@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { addTool } from "./fieldDay";
 
 async function newProject(page: Page, title: string) {
   await page.goto("/");
@@ -7,12 +8,9 @@ async function newProject(page: Page, title: string) {
   await expect(page.locator("[data-canvas-viewport]")).toBeVisible();
 }
 
-const addBar = (page: Page) => page.getByRole("toolbar", { name: "Add elements" });
-
 test("sun clock: presets change the times, the hand drags and undoes", async ({ page }) => {
   await newProject(page, `E2E sun ${Date.now()}`);
-  await addBar(page).getByRole("button", { name: /Film/ }).click(); // film tools live in the Film ▾ group
-  await addBar(page).getByRole("button", { name: /^Sun clock/ }).click();
+  await addTool(page, /^Sun clock/); // film tools sit on the wheel's outer ring
 
   // New card opens in its form.
   await page.getByLabel("Location preset").selectOption({ label: "Budapest" });
@@ -83,8 +81,7 @@ async function dropImage(page: Page, colors: string[], fx: number, name: string)
 
 test("colour script: selected images become tiles in one undo step", async ({ page }) => {
   await newProject(page, `E2E colour script ${Date.now()}`);
-  await addBar(page).getByRole("button", { name: /Film/ }).click(); // film tools live in the Film ▾ group
-  await addBar(page).getByRole("button", { name: /^Colour script/ }).click();
+  await addTool(page, /^Colour script/);
   await page.keyboard.press("Escape");
   const strip = page.locator("[data-el-id]").filter({ has: page.getByText("From selected images") });
   await expect(strip).toBeVisible();

@@ -62,7 +62,7 @@ export function BackgroundButton({ projectId }: { projectId: string }) {
         aria-haspopup="dialog"
         title="Board background"
         aria-label="Board background"
-        className={`label-caps flex items-center gap-1.5 rounded-[4px] border px-2 py-1 transition-colors hover:border-border-strong hover:text-fg ${
+        className={`label-caps flex items-center gap-1.5 rounded-full border px-2 py-1 transition-colors hover:border-border-strong hover:text-fg ${
           open ? "border-border-strong text-fg" : "border-border text-fg-muted"
         }`}
       >
@@ -230,7 +230,11 @@ function BackgroundPanel({
         {error && <p className="text-xs text-danger">{error}</p>}
       </div>
 
-      <div role="tablist" aria-label="Texture library" className="edge-fade-x flex gap-4 overflow-x-auto px-4 pt-3 [scrollbar-width:none]">
+      <div
+        role="tablist"
+        aria-label="Texture library"
+        className="edge-fade-x flex gap-4 overflow-x-auto px-4 pt-3 [scrollbar-width:none]"
+      >
         {TABS.map((t) => (
           <button
             key={t.id}

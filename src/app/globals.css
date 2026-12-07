@@ -1,23 +1,22 @@
 @import "tailwindcss";
 
 /*
- * SHYFT design tokens (from shyftprod.com): near-black stage, one red, white type.
- * Neutrals are tinted toward the brand red hue (22). --brand fills (buttons, chips) with white text;
- * --accent is the lifted red for strokes, selection and focus so it reads on the dark canvas.
+ * Nothing-style tokens (nothing.tech): true black, neutral greys with no tint, white type, one signal red.
+ * --brand fills (buttons, chips) with white text; --accent is the lifted red for strokes, selection and focus.
  */
 :root {
-  --bg: oklch(0.135 0.004 22);
-  --bg-elev: oklch(0.17 0.005 22);
-  --bg-elev-2: oklch(0.205 0.006 22);
-  --border: oklch(0.27 0.007 22);
-  --border-strong: oklch(0.36 0.009 22);
-  --fg: oklch(0.955 0.004 22);
-  --fg-muted: oklch(0.74 0.008 22);
-  --fg-faint: oklch(0.62 0.009 22); /* ≥4.5:1 on bg and bg-elev-2 */
-  --brand: #a6051a;
-  --brand-hover: #bd0a22;
-  --accent: oklch(0.66 0.2 24); /* 5.6:1 on bg-elev, 5.25:1 on bg-elev-2 (was 0.62/0.205: 4.75 / 4.46) */
-  --border-input: oklch(0.52 0.01 22); /* control boundaries, WCAG 1.4.11: 3.46:1 on bg-elev */
+  --bg: oklch(0.1 0 0);
+  --bg-elev: oklch(0.165 0 0);
+  --bg-elev-2: oklch(0.215 0 0);
+  --border: oklch(0.28 0 0);
+  --border-strong: oklch(0.38 0 0);
+  --fg: oklch(0.97 0 0);
+  --fg-muted: oklch(0.76 0 0);
+  --fg-faint: oklch(0.65 0 0); /* ≥4.5:1 on bg and bg-elev-2 */
+  --brand: #d71921;
+  --brand-hover: #ea2a33;
+  --accent: oklch(0.66 0.2 24); /* 5.6:1 on bg-elev */
+  --border-input: oklch(0.54 0 0); /* control boundaries, WCAG 1.4.11 */
   /* Film-tool hues (sun clock, margin). Contrast on bg-elev: night 7.1, golden 10.0, blue hour 5.2, warn 10.8. */
   --night: oklch(0.7 0.11 262);
   --golden: oklch(0.8 0.14 70);
@@ -25,7 +24,7 @@
   --warn: oklch(0.82 0.14 78);
   --danger: oklch(0.68 0.19 30);
   --ok: oklch(0.74 0.12 155);
-  --radius: 6px;
+  --radius: 16px;
 }
 
 @theme inline {
@@ -47,9 +46,11 @@
   --color-warn: var(--warn);
   --color-danger: var(--danger);
   --color-ok: var(--ok);
-  --font-sans: var(--font-jost), "Futura", "Century Gothic", system-ui, sans-serif;
-  --font-display: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --font-serif: var(--font-bodoni), Georgia, serif;
+  --font-sans: var(--font-grotesk), "Helvetica Neue", system-ui, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, Menlo, monospace;
+  /* Dot-matrix display; the old serif accent words map here too. */
+  --font-display: var(--font-dot), var(--font-mono-face), monospace;
+  --font-serif: var(--font-dot), var(--font-mono-face), monospace;
 }
 
 /* Website's cinematic ease; also exposed as the `ease-cine` utility. */
@@ -116,32 +117,48 @@ body::after {
 /* ── Brand type ─────────────────────────────────────────── */
 .wordmark {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 800;
   text-transform: uppercase;
-  letter-spacing: 0.34em;
-  padding-left: 0.34em; /* optical: balance the trailing tracking */
+  letter-spacing: 0.14em;
+}
+/* Dot-matrix has no italic: accent words stay upright (unlayered, so it beats the `italic` utility). */
+.font-serif {
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.02em;
 }
 .eyebrow {
   display: inline-flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
+  font-family: var(--font-mono);
   font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.32em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--fg-muted);
 }
+/* The Nothing red dot. */
 .eyebrow::before {
   content: "";
-  width: 40px;
-  height: 1px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
   background: var(--brand);
 }
 .label-caps {
+  font-family: var(--font-mono);
   font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
+  font-weight: 400;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+kbd {
+  font-family: var(--font-mono);
+}
+/* Dot grid, like the Glyph / dot-matrix surfaces on nothing.tech. */
+.dot-grid {
+  background-image: radial-gradient(circle, oklch(1 0 0 / 0.09) 1px, transparent 1.4px);
+  background-size: 18px 18px;
 }
 
 /* ── Motion ─────────────────────────────────────────────── */
@@ -358,4 +375,102 @@ html[data-presenting] [data-canvas-viewport] {
 }
 .palette input:focus-visible {
   outline: none;
+}
+
+/* ── Tool wheel (⌘ + right-click on the board) ─────────────
+ * Items sit at --x/--y from the centre; they burst out of the hub with a stagger and settle with the cine ease.
+ */
+@keyframes wheel-item-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.3);
+  }
+}
+@keyframes wheel-ring-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4) rotate(-40deg);
+  }
+}
+.tool-wheel {
+  width: 0;
+  height: 0;
+}
+.wheel-ring-bg {
+  fill: oklch(0 0 0 / 0.55);
+  stroke: var(--border);
+  transform-origin: 0 0;
+  animation: wheel-ring-in 0.42s var(--ease-cine) both;
+}
+.wheel-dots {
+  fill: none;
+  stroke: oklch(1 0 0 / 0.32);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0 7;
+  transform-origin: 0 0;
+  animation: wheel-ring-in 0.5s var(--ease-cine) both;
+}
+.wheel-dots-outer {
+  stroke: oklch(1 0 0 / 0.16);
+  fill: oklch(0 0 0 / 0.35);
+  animation-delay: 60ms;
+}
+.wheel-item {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-elev);
+  color: var(--fg-muted);
+  transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y)));
+  transition:
+    transform 0.22s var(--ease-cine),
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+  animation: wheel-item-in 0.46s var(--ease-cine) both;
+  animation-delay: calc(var(--i, 0) * 18ms);
+}
+.wheel-item-outer {
+  width: 44px;
+  height: 44px;
+  background: var(--bg);
+}
+.wheel-item.is-on {
+  background: var(--fg);
+  border-color: var(--fg);
+  color: oklch(0.1 0 0);
+  transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(1.14);
+}
+.wheel-hub {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  width: 96px;
+  height: 96px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  text-align: center;
+  transform: translate(-50%, -50%);
+  animation: wheel-item-in 0.32s var(--ease-cine) both;
+  pointer-events: none;
+}
+.wheel-hub-dot {
+  position: absolute;
+  top: 12px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--brand);
 }

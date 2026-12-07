@@ -8,6 +8,7 @@ import { getWorkspace, useDoc } from "@/state/workspace";
 import { CanvasView } from "@/canvas/CanvasView";
 import { seedPerfBoard } from "@/seed/perf";
 import { ElementToolbar, EmptyBoardHint, SelectionToolbar, ZoomControls } from "./chrome/CanvasChrome";
+import { ToolWheel } from "./chrome/ToolWheel";
 import { FullscreenButton } from "./chrome/FullscreenButton";
 import { Hints } from "./chrome/Hints";
 import { FilmHud } from "./chrome/FilmHud";
@@ -80,7 +81,7 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
               aria-expanded={moreOpen}
               aria-label="Project options"
               title="Project options"
-              className={`grid h-11 w-9 shrink-0 place-items-center rounded-[4px] text-fg-muted sm:hidden ${moreOpen ? "bg-bg-elev-2 text-fg" : ""}`}
+              className={`grid h-11 w-9 shrink-0 place-items-center rounded-full text-fg-muted sm:hidden ${moreOpen ? "bg-bg-elev-2 text-fg" : ""}`}
             >
               <Icon name="more" size={20} />
             </button>
@@ -121,6 +122,7 @@ export function ProjectScreen({ params }: { params: Promise<{ projectId: string 
             <Hints />
             <FilmHud />
             <ElementToolbar />
+            <ToolWheel />
             <ZoomControls />
             <EmptyBoardHint boardId={project.rootBoardId} />
             <Presenter button />

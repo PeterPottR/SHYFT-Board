@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { addTool } from "./fieldDay";
 
 async function newProject(page: Page, title: string) {
   await page.goto("/");
@@ -11,15 +12,13 @@ const cards = (page: Page) => page.locator("[data-el-id]");
 
 test("create, edit, drag into a column, undo/redo, and persist across reload", async ({ page }) => {
   await newProject(page, `E2E ${Date.now()}`);
-  const toolbar = page.getByRole("toolbar", { name: "Add elements" });
-
-  await toolbar.getByRole("button", { name: /^Note/ }).click();
+  await addTool(page, /^Note/);
   await page.keyboard.type("Hero shot at golden hour");
   await page.keyboard.press("Escape");
   await expect(cards(page)).toHaveCount(1);
   await expect(cards(page).first()).toContainText("Hero shot at golden hour");
 
-  await toolbar.getByRole("button", { name: /^Column/ }).click();
+  await addTool(page, /^Column/);
   await page.keyboard.press("Escape");
   await expect(cards(page)).toHaveCount(2);
 

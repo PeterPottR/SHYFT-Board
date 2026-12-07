@@ -32,16 +32,16 @@ import { UndoRedo } from "./UndoRedo";
 
 const panel = "rounded-[var(--radius)] border border-border bg-bg-elev/90 shadow-[0_12px_40px_oklch(0_0_0/0.55)] backdrop-blur";
 const iconBtn =
-  "grid h-8 w-8 place-items-center rounded-[4px] text-fg-muted transition-[color,background-color,transform] duration-200 hover:bg-bg-elev-2 hover:text-fg active:scale-90 disabled:pointer-events-none disabled:opacity-30";
+  "grid h-8 w-8 place-items-center rounded-full text-fg-muted transition-[color,background-color,transform] duration-200 hover:bg-bg-elev-2 hover:text-fg active:scale-90 disabled:pointer-events-none disabled:opacity-30";
 /** Popovers nested in a blurred panel cannot blur themselves (nested backdrop roots), so they are opaque. */
 const menuPanel = panel.replace("bg-bg-elev/90", "bg-bg-elev");
 /** 44 px touch target variant for phones. */
 const touchBtn = iconBtn.replace("h-8 w-8", "h-11 w-11");
 /** Toolbar tile: icon over a label, shortcut badge on hover, red hairline under. */
 const tileCls =
-  "group relative flex w-16 flex-col items-center gap-1 rounded-[4px] px-2 pb-1.5 pt-2 text-fg-muted transition-[color,background-color,transform] duration-200 hover:bg-bg-elev-2 hover:text-fg active:scale-95 max-sm:w-10 max-sm:px-1";
+  "group relative flex w-16 flex-col items-center gap-1 rounded-full px-2 pb-1.5 pt-2 text-fg-muted transition-[color,background-color,transform] duration-200 hover:bg-bg-elev-2 hover:text-fg active:scale-95 max-sm:w-10 max-sm:px-1";
 const menuItem =
-  "flex h-9 w-full items-center justify-between gap-6 rounded-[4px] px-3 text-left text-sm text-fg-muted hover:bg-bg-elev-2 hover:text-fg max-sm:h-11 disabled:pointer-events-none disabled:opacity-30";
+  "flex h-9 w-full items-center justify-between gap-6 rounded-full px-3 text-left text-sm text-fg-muted hover:bg-bg-elev-2 hover:text-fg max-sm:h-11 disabled:pointer-events-none disabled:opacity-30";
 
 const NARROW = "(max-width: 639px)";
 /** True below 640 px (phones). */
@@ -72,7 +72,7 @@ function useDismiss(ref: RefObject<HTMLElement | null>, open: boolean, close: ()
   }, [ref, open, close]);
 }
 
-/** Milanote-style element bar, bottom centre. */
+/** Milanote-style element bar, bottom centre. Touch screens only: mouse / trackpad use the ⌘ + right-click ToolWheel. */
 export function ElementToolbar() {
   const rt = useCanvas();
   const [filmOpen, setFilmOpen] = useState(false);
@@ -96,9 +96,7 @@ export function ElementToolbar() {
         if (t.handler.type === "image") openImagePicker(rt);
         else createElementAt(rt, t.handler.type, viewCenter(rt), { avoidOverlap: true });
       }}
-      className={
-        wide ? menuItem : tileCls
-      }
+      className={wide ? menuItem : tileCls}
     >
       {wide ? (
         <>
@@ -125,55 +123,64 @@ export function ElementToolbar() {
   return (
     <div
       data-chrome
-      className={`${panel} anim-rise absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 p-1.5 toolbar-fade max-sm:max-w-[calc(100vw-1rem)] max-sm:p-1 ${filmOpen ? "z-30" : ""}`}
+      className={`${panel} anim-rise absolute pointer-fine:hidden bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 p-1.5 toolbar-fade max-sm:max-w-[calc(100vw-1rem)] max-sm:p-1 ${filmOpen ? "z-30" : ""}`}
       style={{ ["--d" as string]: "150ms" }}
       role="toolbar"
       aria-label="Add elements"
     >
       {/* Not positioned and not masked, so the Film menu (positioned against the toolbar on phones) is not clipped by it. */}
       <div className="flex gap-1 max-sm:snap-x max-sm:gap-0.5 max-sm:overflow-x-auto max-sm:px-2 max-sm:[scrollbar-width:none] max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start">
-      {types.filter((t) => !isFilm(t)).map((t) => tool(t))}
-      {film.length > 0 && (
-        <div ref={filmRef} className="flex sm:relative">
-          <button
-            aria-haspopup="menu"
-            aria-expanded={filmOpen}
-            title="Film tools"
-            onClick={() => setFilmOpen((o) => !o)}
-            className={`group relative flex w-16 flex-col items-center gap-1 rounded-[4px] px-2 pb-1.5 pt-2 text-fg-muted transition-colors duration-200 hover:bg-bg-elev-2 hover:text-fg max-sm:w-10 max-sm:px-1 ${filmOpen ? "bg-bg-elev-2 text-fg" : ""}`}
-          >
-            <Icon name="film" size={20} />
-            <span className="text-[11px] tracking-wide max-sm:sr-only">Film ▾</span>
-          </button>
-          {filmOpen && (
-            <div
-              role="menu"
-              aria-label="Film tools"
-              className={`${menuPanel} anim-rise-sm absolute bottom-full right-0 z-50 mb-3 min-w-52 p-1 max-sm:left-0 max-sm:mb-2`}
+        {types.filter((t) => !isFilm(t)).map((t) => tool(t))}
+        {film.length > 0 && (
+          <div ref={filmRef} className="flex sm:relative">
+            <button
+              aria-haspopup="menu"
+              aria-expanded={filmOpen}
+              title="Film tools"
+              onClick={() => setFilmOpen((o) => !o)}
+              className={`group relative flex w-16 flex-col items-center gap-1 rounded-full px-2 pb-1.5 pt-2 text-fg-muted transition-colors duration-200 hover:bg-bg-elev-2 hover:text-fg max-sm:w-10 max-sm:px-1 ${filmOpen ? "bg-bg-elev-2 text-fg" : ""}`}
             >
-              {film.map((t) => tool(t, true))}
-            </div>
-          )}
-        </div>
-      )}
-      <span className="mx-0.5 w-px self-stretch bg-border max-sm:hidden" />
-      <button
-        title={`Search and commands (${mod.trim()}K)`}
-        aria-label="Command palette"
-        onClick={() => window.dispatchEvent(new Event("shyft:open-palette"))}
-        className={tileCls}
-      >
-        <span className="transition-transform duration-300 ease-cine group-hover:-translate-y-0.5">
-          <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" aria-hidden>
-            <path d="M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 100-13M15.5 15.5L20 20" />
-          </svg>
-        </span>
-        <span className="text-[11px] tracking-wide">Search</span>
-        <span className="absolute right-1 top-1 text-[10px] font-semibold uppercase text-fg-faint opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-          {mod.trim()}K
-        </span>
-        <span className="absolute inset-x-3 bottom-0 h-px origin-center scale-x-0 bg-accent transition-transform duration-300 ease-cine group-hover:scale-x-100" />
-      </button>
+              <Icon name="film" size={20} />
+              <span className="text-[11px] tracking-wide max-sm:sr-only">Film ▾</span>
+            </button>
+            {filmOpen && (
+              <div
+                role="menu"
+                aria-label="Film tools"
+                className={`${menuPanel} anim-rise-sm absolute bottom-full right-0 z-50 mb-3 min-w-52 p-1 max-sm:left-0 max-sm:mb-2`}
+              >
+                {film.map((t) => tool(t, true))}
+              </div>
+            )}
+          </div>
+        )}
+        <span className="mx-0.5 w-px self-stretch bg-border max-sm:hidden" />
+        <button
+          title={`Search and commands (${mod.trim()}K)`}
+          aria-label="Command palette"
+          onClick={() => window.dispatchEvent(new Event("shyft:open-palette"))}
+          className={tileCls}
+        >
+          <span className="transition-transform duration-300 ease-cine group-hover:-translate-y-0.5">
+            <svg
+              width={20}
+              height={20}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.6}
+              strokeLinecap="round"
+              aria-hidden
+            >
+              <path d="M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 100-13M15.5 15.5L20 20" />
+            </svg>
+          </span>
+          <span className="text-[11px] tracking-wide">Search</span>
+          <span className="absolute right-1 top-1 text-[10px] font-semibold uppercase text-fg-faint opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+            {mod.trim()}K
+          </span>
+          <span className="absolute inset-x-3 bottom-0 h-px origin-center scale-x-0 bg-accent transition-transform duration-300 ease-cine group-hover:scale-x-100" />
+        </button>
       </div>
     </div>
   );
@@ -207,7 +214,12 @@ export function ZoomControls({ undo = true }: { undo?: boolean }) {
     >
       {undo && <UndoRedo />}
       <div className={`${panel} flex items-center gap-0.5 p-1`}>
-        <button className={`${iconBtn} max-sm:h-11 max-sm:w-11`} onClick={() => zoomBy(1 / 1.25)} aria-label="Zoom out" title="Zoom out">
+        <button
+          className={`${iconBtn} max-sm:h-11 max-sm:w-11`}
+          onClick={() => zoomBy(1 / 1.25)}
+          aria-label="Zoom out"
+          title="Zoom out"
+        >
           <Icon name="minus" size={16} />
         </button>
         <div ref={menuRef} className="relative">
@@ -217,7 +229,7 @@ export function ZoomControls({ undo = true }: { undo?: boolean }) {
             aria-label="Zoom level"
             title="Zoom level"
             onClick={() => setMenu((o) => !o)}
-            className={`h-8 w-12 rounded-[4px] text-center text-xs font-medium tabular-nums text-fg-muted transition-colors hover:bg-bg-elev-2 hover:text-fg max-sm:h-11 ${menu ? "bg-bg-elev-2 text-fg" : ""}`}
+            className={`h-8 w-12 rounded-full text-center text-xs font-medium tabular-nums text-fg-muted transition-colors hover:bg-bg-elev-2 hover:text-fg max-sm:h-11 ${menu ? "bg-bg-elev-2 text-fg" : ""}`}
           >
             {Math.round(zoom * 100)}%
           </button>
@@ -243,10 +255,20 @@ export function ZoomControls({ undo = true }: { undo?: boolean }) {
             </div>
           )}
         </div>
-        <button className={`${iconBtn} max-sm:h-11 max-sm:w-11`} onClick={() => zoomBy(1.25)} aria-label="Zoom in" title="Zoom in">
+        <button
+          className={`${iconBtn} max-sm:h-11 max-sm:w-11`}
+          onClick={() => zoomBy(1.25)}
+          aria-label="Zoom in"
+          title="Zoom in"
+        >
           <Icon name="plus" size={16} />
         </button>
-        <button className={`${iconBtn} max-sm:h-11 max-sm:w-11`} onClick={() => zoomToFit(rt)} aria-label="Zoom to fit" title="Zoom to fit (⇧1)">
+        <button
+          className={`${iconBtn} max-sm:h-11 max-sm:w-11`}
+          onClick={() => zoomToFit(rt)}
+          aria-label="Zoom to fit"
+          title="Zoom to fit (⇧1)"
+        >
           <Icon name="fit" size={16} />
         </button>
         <button
@@ -447,7 +469,13 @@ function NarrowSelectionToolbar({ ids, locked }: { ids: readonly string[]; locke
               <HeadingLevel ids={ids} narrow />
               {ids.length > 1 &&
                 ARRANGE.map((a) => (
-                  <button key={a.kind} className={touchBtn} title={a.label} aria-label={a.label} onClick={() => arrange(ids, a.kind)}>
+                  <button
+                    key={a.kind}
+                    className={touchBtn}
+                    title={a.label}
+                    aria-label={a.label}
+                    onClick={() => arrange(ids, a.kind)}
+                  >
                     <Icon name={a.icon} size={18} />
                   </button>
                 ))}
@@ -487,7 +515,7 @@ export function EmptyBoardHint({ boardId }: { boardId: string }) {
       <p className="text-center">
         <span className="block font-serif text-[28px] italic text-fg-muted">Start with a note.</span>
         <span className="label-caps mt-3 block text-fg-faint pointer-coarse:hidden">
-          Press N, double-click, or drop or paste images and links
+          {modifierKey().replace("+", "")} + right-click for tools · N for a note · drop images and links
         </span>
         <span className="label-caps mt-3 hidden text-fg-faint pointer-coarse:block">Tap a tool below to add a card</span>
       </p>

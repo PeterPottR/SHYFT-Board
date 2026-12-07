@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { addTool } from "./fieldDay";
 
 async function newProject(page: Page, title: string) {
   await page.goto("/");
@@ -12,7 +13,7 @@ const selectionBar = (page: Page) => page.getByRole("toolbar", { name: "Selectio
 
 test("text colour on a note: one undoable step that persists", async ({ page }) => {
   await newProject(page, `E2E text colour ${Date.now()}`);
-  await page.getByRole("toolbar", { name: "Add elements" }).getByRole("button", { name: /^Note/ }).click();
+  await addTool(page, /^Note/);
   await page.keyboard.type("Warm key light");
   await page.keyboard.press("Escape");
   const text = cards(page).getByText("Warm key light");

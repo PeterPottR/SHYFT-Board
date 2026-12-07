@@ -38,7 +38,9 @@ function buildCommands(rt: CanvasRuntime): Command[] {
   if (!rt.readOnly) {
     // Toolbar orders 10–19 are the film tools (the toolbar's "Film ▾" group); Create rows come first.
     const film = (o?: number) => o !== undefined && o >= 10 && o < 20;
-    const types = elementRegistry.list().sort((a, b) => Number(film(a.view.toolbar?.order)) - Number(film(b.view.toolbar?.order)));
+    const types = elementRegistry
+      .list()
+      .sort((a, b) => Number(film(a.view.toolbar?.order)) - Number(film(b.view.toolbar?.order)));
     for (const { handler, view } of types) {
       list.push({
         id: `create:${handler.type}`,
@@ -64,7 +66,13 @@ function buildCommands(rt: CanvasRuntime): Command[] {
     });
   }
   for (const h of headingClusters(els, elementText)) {
-    list.push({ id: `go:${h.id}`, label: `Go to ${h.title || "heading"}`, group: "Go to", icon: "heading", run: () => void flyToSlide(rt, h) });
+    list.push({
+      id: `go:${h.id}`,
+      label: `Go to ${h.title || "heading"}`,
+      group: "Go to",
+      icon: "heading",
+      run: () => void flyToSlide(rt, h),
+    });
   }
   const sel = selection.get().ids;
   list.push(
@@ -115,7 +123,13 @@ function buildCommands(rt: CanvasRuntime): Command[] {
     list.push(
       { id: "undo", label: "Undo", group: "Edit", shortcut: mod("Z"), run: () => bus.undo() },
       { id: "redo", label: "Redo", group: "Edit", shortcut: isMac() ? "⇧⌘Z" : "Ctrl+Y", run: () => bus.redo() },
-      { id: "background", label: "Change background", group: "Board", icon: "background", run: () => clickChrome("Board background") },
+      {
+        id: "background",
+        label: "Change background",
+        group: "Board",
+        icon: "background",
+        run: () => clickChrome("Board background"),
+      },
       { id: "share", label: "Share board", group: "Board", run: () => clickChrome("Share") },
     );
   }
@@ -213,9 +227,17 @@ export function CommandPalette() {
           onKeyDown={onKeyDown}
           className="h-14 min-w-0 flex-1 bg-transparent text-base text-fg outline-none placeholder:text-fg-faint"
         />
-        <kbd className="label-caps shrink-0 rounded-[3px] border border-border px-1.5 py-0.5 text-fg-faint max-sm:hidden">Esc</kbd>
+        <kbd className="label-caps shrink-0 rounded-[3px] border border-border px-1.5 py-0.5 text-fg-faint max-sm:hidden">
+          Esc
+        </kbd>
       </div>
-      <ul ref={listRef} id={listId} role="listbox" aria-label="Commands" className="max-h-[min(408px,60dvh)] overflow-y-auto p-1.5">
+      <ul
+        ref={listRef}
+        id={listId}
+        role="listbox"
+        aria-label="Commands"
+        className="max-h-[min(408px,60dvh)] overflow-y-auto p-1.5"
+      >
         {results.map((c, i) => {
           const selected = c === current;
           const header = !query && (i === 0 || results[i - 1].group !== c.group);
@@ -228,7 +250,7 @@ export function CommandPalette() {
                 aria-selected={selected}
                 onPointerMove={() => !selected && setActive(i)}
                 onClick={() => run(c)}
-                className={`relative flex min-h-11 cursor-pointer items-center gap-3 rounded-[4px] px-3 text-sm transition-colors duration-150 ${
+                className={`relative flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-3 text-sm transition-colors duration-150 ${
                   selected ? "bg-bg-elev-2 text-fg" : "text-fg-muted"
                 }`}
               >

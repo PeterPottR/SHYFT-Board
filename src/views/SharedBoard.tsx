@@ -72,21 +72,26 @@ export function SharedBoard({ params }: { params: Promise<{ token: string }> }) 
 
   return (
     <div className="flex h-dvh flex-col">
-      <header data-chrome className="anim-drop-sm relative z-10 box-content flex h-12 items-center gap-4 border-b border-border bg-bg px-4 pt-[env(safe-area-inset-top)] text-sm max-sm:gap-2.5 max-sm:px-3">
+      <header
+        data-chrome
+        className="anim-drop-sm relative z-10 box-content flex h-12 items-center gap-4 border-b border-border bg-bg px-4 pt-[env(safe-area-inset-top)] text-sm max-sm:gap-2.5 max-sm:px-3"
+      >
         <span className="flex items-baseline gap-3" aria-label="SHYFT Board">
           <span className="wordmark text-[13px] text-fg">SHYFT</span>
           <span className="font-serif text-[15px] italic text-fg-muted max-sm:hidden">Board</span>
         </span>
         <span className="h-4 w-px bg-border-strong" />
         <span className="min-w-0 truncate font-medium tracking-tight">{project?.title ?? ""}</span>
-        <span className="label-caps shrink-0 whitespace-nowrap rounded-[3px] border border-border px-1.5 py-0.5 text-fg-faint">View only</span>
+        <span className="label-caps shrink-0 whitespace-nowrap rounded-[3px] border border-border px-1.5 py-0.5 text-fg-faint">
+          View only
+        </span>
         <div className="ml-auto flex items-center gap-3">
           {state === "ready" && (
             <button
               onClick={() => window.dispatchEvent(new Event(PRESENT_EVENT))}
               title="Present: step through the board section by section"
               aria-label="Present"
-              className="label-caps flex h-8 items-center gap-1.5 rounded-[4px] bg-brand px-2.5 text-white transition-colors hover:bg-brand-hover"
+              className="label-caps flex h-8 items-center gap-1.5 rounded-full bg-brand px-2.5 text-white transition-colors hover:bg-brand-hover"
             >
               <PlayGlyph size={10} />
               <span className="max-sm:sr-only">Present</span>
@@ -146,8 +151,7 @@ function ViewerHint({ token }: { token: string }) {
       style={{ ["--d" as string]: "600ms" }}
     >
       <span className="whitespace-nowrap">
-        Drag to pan <span className="text-fg-faint">·</span>{" "}
-        <span className="pointer-coarse:hidden">scroll</span>
+        Drag to pan <span className="text-fg-faint">·</span> <span className="pointer-coarse:hidden">scroll</span>
         <span className="hidden pointer-coarse:inline">pinch</span> to zoom
       </span>
       <button

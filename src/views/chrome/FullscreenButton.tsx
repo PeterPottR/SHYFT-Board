@@ -29,7 +29,7 @@ export function FullscreenButton() {
       aria-label={label}
       aria-pressed={active}
       title={label}
-      className="grid h-8 w-8 place-items-center rounded-[4px] text-fg-muted transition-[color,background-color,transform] duration-200 hover:bg-bg-elev-2 hover:text-fg active:scale-90"
+      className="grid h-8 w-8 place-items-center rounded-full text-fg-muted transition-[color,background-color,transform] duration-200 hover:bg-bg-elev-2 hover:text-fg active:scale-90"
     >
       <Icon name={active ? "collapse" : "expand"} size={16} />
     </button>
