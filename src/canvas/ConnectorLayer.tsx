@@ -25,6 +25,8 @@ export function ConnectorLayer() {
     () =>
       (el: ElementRecord): Rect => {
         if (resize?.id === el.id) return resize.rect;
+        const pushed = resize?.moves?.get(el.id);
+        if (pushed) return { x: el.x + pushed.dx, y: el.y + pushed.dy, w: el.w, h: el.h };
         if (drag?.ids.has(el.id)) return { x: el.x + drag.dx, y: el.y + drag.dy, w: el.w, h: el.h };
         return el;
       },

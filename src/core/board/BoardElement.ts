@@ -11,6 +11,8 @@ export interface ElementCapabilities {
   containsChildren: boolean;
   /** How a container places children: sections keep free positions, columns stack them. */
   childLayout?: "free" | "stack";
+  /** Free containers: height of the title band at the top; children are kept below it when the frame is resized. */
+  headerHeight?: number;
   /** Double-click enters text editing. */
   editableText: boolean;
 }

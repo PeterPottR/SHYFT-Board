@@ -250,3 +250,43 @@ export function rectsOf(state: DocState, ids: Iterable<string>): (Rect & { id: s
   }
   return out;
 }
+
+export type Corner = "nw" | "ne" | "sw" | "se";
+/** Breathing room kept between a frame's border and the cards it pushes. */
+export const FRAME_PAD = 12;
+const FRAME_MIN = { w: 160, h: 120 };
+
+/**
+ * Resizing a free container (section) from any corner by (dx, dy) world units. The frame never gets smaller than its
+ * biggest card needs, and every direct child (with everything inside it) is pushed along by the moving border so
+ * nothing sticks out, including cards that stuck out before the resize. Returns the new rect and the offsets to apply.
+ */
+export function resizeFrame(
+  state: DocState,
+  id: string,
+  start: Rect,
+  corner: Corner,
+  dx: number,
+  dy: number,
+  header = 0,
+): { rect: Rect; moves: Map<string, { dx: number; dy: number }> } {
+  const children = Object.values(state.elements).filter((e) => e.parentId === id);
+  const minW = Math.max(FRAME_MIN.w, ...children.map((c) => c.w + FRAME_PAD * 2));
+  const minH = Math.max(FRAME_MIN.h, ...children.map((c) => header + c.h + FRAME_PAD));
+  const right = start.x + start.w;
+  const bottom = start.y + start.h;
+  const w = Math.max(minW, corner.endsWith("w") ? start.w - dx : start.w + dx);
+  const h = Math.max(minH, corner.startsWith("n") ? start.h - dy : start.h + dy);
+  const rect = { x: corner.endsWith("w") ? right - w : start.x, y: corner.startsWith("n") ? bottom - h : start.y, w, h };
+
+  const box = { x0: rect.x + FRAME_PAD, x1: rect.x + rect.w - FRAME_PAD, y0: rect.y + header, y1: rect.y + rect.h - FRAME_PAD };
+  const push = (lo: number, size: number, min: number, max: number) =>
+    lo < min ? min - lo : lo + size > max ? max - (lo + size) : 0;
+  const moves = new Map<string, { dx: number; dy: number }>();
+  for (const c of children) {
+    const m = { dx: push(c.x, c.w, box.x0, box.x1), dy: push(c.y, c.h, box.y0, box.y1) };
+    if (!m.dx && !m.dy) continue;
+    for (const d of withDescendants(state, [c.id])) moves.set(d, m);
+  }
+  return { rect, moves };
+}

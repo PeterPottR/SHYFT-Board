@@ -19,6 +19,7 @@ export const ElementNode = memo(function ElementNode({ id }: { id: string }) {
   const selected = useSelection((s) => s.set.has(id));
   const editing = useSelection((s) => s.editingId === id);
   const [dx, dy] = useInteraction(useShallow((s) => (s.drag?.ids.has(id) ? [s.drag.dx, s.drag.dy] : ZERO)));
+  const pushed = useInteraction((s) => s.resize?.moves?.get(id) ?? null);
   const shift = useInteraction((s) => s.shift.get(id) ?? 0);
   const resize = useInteraction((s) => (s.resize?.id === id ? s.resize.rect : null));
   const lod = useLod();
@@ -39,12 +40,12 @@ export const ElementNode = memo(function ElementNode({ id }: { id: string }) {
     <div
       data-el-id={id}
       className={`el-node group absolute left-0 top-0 ${fresh ? "el-fresh" : ""} ${view.card ? "rounded-[8px] bg-bg-elev-2 shadow-[0_8px_28px_oklch(0_0_0/0.4),0_1px_0_oklch(1_0_0/0.04)_inset]" : "rounded-[8px]"} ${
-        dragging || resize ? "" : "transition-[transform,width,height,box-shadow] duration-200 ease-cine"
+        dragging || resize || pushed ? "" : "transition-[transform,width,height,box-shadow] duration-200 ease-cine"
       }`}
       style={{
         width: r.w,
         height: r.h,
-        transform: `translate3d(${r.x + dx}px, ${r.y + dy + shift}px, 0)`,
+        transform: `translate3d(${r.x + dx + (pushed?.dx ?? 0)}px, ${r.y + dy + shift + (pushed?.dy ?? 0)}px, 0)`,
         // Tiers far apart so z (which only grows) can never lift a column above its own cards.
         zIndex: (isFrame ? 0 : handler.capabilities.containsChildren ? 1e6 : 2e6) + el.z + (dragging ? 1e7 : 0),
         boxShadow: selected

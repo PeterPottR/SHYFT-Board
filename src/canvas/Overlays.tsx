@@ -7,6 +7,9 @@ import { union } from "./geometry";
 import { useZoom } from "./runtime";
 import { useInteraction, useSelection } from "./stores";
 
+const CORNERS = ["nw", "ne", "sw", "se"] as const;
+const CORNER_NAMES = { nw: "top-left", ne: "top-right", sw: "bottom-left", se: "bottom-right" } as const;
+
 /** Selection bounds and the resize handle (world space, handles kept at constant screen size). */
 export function SelectionOverlay() {
   const ids = useSelection((s) => s.ids);
@@ -22,7 +25,9 @@ export function SelectionOverlay() {
   );
   const b = union(shown)!;
   const single = rects.length === 1 ? rects[0] : null;
-  const resizable = single && !single.locked && elementRegistry.find(single.type)?.handler.capabilities.resizable;
+  const caps = single ? elementRegistry.find(single.type)?.handler.capabilities : undefined;
+  const resizable = single && !single.locked && caps?.resizable;
+  const frame = caps?.childLayout === "free";
   const s = 1 / zoom;
   const pad = 6 * s;
 
@@ -34,13 +39,25 @@ export function SelectionOverlay() {
           style={{ left: b.x - pad, top: b.y - pad, width: b.w + pad * 2, height: b.h + pad * 2, borderWidth: s }}
         />
       )}
-      {resizable && !drag && (
-        <div
-          data-resize-handle={single.id}
-          className="resize-hit pointer-events-auto absolute cursor-nwse-resize rounded-full border-bg bg-accent shadow"
-          style={{ left: b.x + b.w - 7 * s, top: b.y + b.h - 7 * s, width: 14 * s, height: 14 * s, borderWidth: 2 * s }}
-        />
-      )}
+      {resizable &&
+        !drag &&
+        // Sections resize from all four corners; everything else from the bottom-right one.
+        (frame ? CORNERS : (["se"] as const)).map((c) => (
+          <div
+            key={c}
+            data-resize-handle={single.id}
+            data-corner={c}
+            aria-label={`Resize from ${CORNER_NAMES[c]} corner`}
+            className={`resize-hit pointer-events-auto absolute ${c === "nw" || c === "se" ? "cursor-nwse-resize" : "cursor-nesw-resize"} rounded-full border-bg bg-accent shadow`}
+            style={{
+              left: (c.endsWith("w") ? b.x : b.x + b.w) - 7 * s,
+              top: (c.startsWith("n") ? b.y : b.y + b.h) - 7 * s,
+              width: 14 * s,
+              height: 14 * s,
+              borderWidth: 2 * s,
+            }}
+          />
+        ))}
     </div>
   );
 }

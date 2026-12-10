@@ -19,6 +19,7 @@ export class SectionElement extends BoardElement<SectionContent> {
     connectable: true,
     containsChildren: true,
     childLayout: "free" as const,
+    headerHeight: SECTION_HEADER,
     editableText: true,
   };
   defaultContent(): SectionContent {

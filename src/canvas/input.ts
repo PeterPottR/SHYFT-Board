@@ -8,7 +8,7 @@ import { connect, createElementAt, duplicate, importImageUrl, importImages, look
 import { ConnectorSide } from "@/core/board/records";
 import { nearestSide } from "./connectorPath";
 import { clamp, containsRect, inflate, intersects, rectFromPoints, union, type Point, type Rect } from "./geometry";
-import { stackContainerAt, stackIndexAt, withDescendants } from "./operations";
+import { resizeFrame, stackContainerAt, stackIndexAt, withDescendants, type Corner } from "./operations";
 import type { CanvasRuntime } from "./runtime";
 import { snapRect, snapResize } from "./snapping";
 import { resetInteraction, selection, useInteraction } from "./stores";
@@ -20,7 +20,17 @@ type Mode =
   | { kind: "drag"; ids: string[]; all: Set<string>; startWorld: Point; startBox: Rect; snap: Rect[] }
   // clickId: a shift-press on a section body that may turn out to be a click (toggle the section) rather than a marquee.
   | { kind: "marquee"; start: Point; additive: boolean; base: readonly string[]; clickId?: string }
-  | { kind: "resize"; id: string; start: Rect; startWorld: Point; aspect: number | null; snap: Rect[] }
+  | {
+      kind: "resize";
+      id: string;
+      corner: Corner;
+      /** Free containers (sections): any corner, pushes cards along; header = title band height. */
+      frame: { header: number } | null;
+      start: Rect;
+      startWorld: Point;
+      aspect: number | null;
+      snap: Rect[];
+    }
   | { kind: "connect"; fromId: string; fromSide?: ConnectorSide }
   | { kind: "pinch"; mid: Point; dist: number };
 
@@ -138,13 +148,17 @@ export class InputController {
       return;
     }
 
-    const resizeId = target.closest<HTMLElement>("[data-resize-handle]")?.dataset.resizeHandle;
+    const resizeHandle = target.closest<HTMLElement>("[data-resize-handle]");
+    const resizeId = resizeHandle?.dataset.resizeHandle;
     if (resizeId) {
       const el = getWorkspace().bus.state.elements[resizeId];
       const caps = lookup(el.type)?.capabilities;
+      const frame = caps?.childLayout === "free" ? { header: caps.headerHeight ?? 0 } : null;
       this.mode = {
         kind: "resize",
         id: resizeId,
+        corner: frame ? ((resizeHandle.dataset.corner as Corner | undefined) ?? "se") : "se",
+        frame,
         start: { x: el.x, y: el.y, w: el.w, h: el.h },
         startWorld: this.world(e),
         aspect: caps?.aspectLocked ? el.w / el.h : null,
@@ -254,6 +268,26 @@ export class InputController {
       }
       case "resize": {
         const w = this.world(e);
+        if (m.frame) {
+          let dx = w.x - m.startWorld.x;
+          let dy = w.y - m.startWorld.y;
+          let guides: ReturnType<typeof snapResize>["guides"] = [];
+          // Snapping only knows the right and bottom edges, so it guides the bottom-right corner only.
+          if (m.corner === "se" && !e.metaKey && !e.ctrlKey) {
+            const s = snapResize(
+              { x: m.start.x, y: m.start.y, w: m.start.w + dx, h: m.start.h + dy },
+              m.snap,
+              SNAP_PX / this.rt.camera.value.zoom,
+              null,
+            );
+            ({ guides } = s);
+            dx = s.w - m.start.w;
+            dy = s.h - m.start.h;
+          }
+          const { rect, moves } = resizeFrame(getWorkspace().bus.state, m.id, m.start, m.corner, dx, dy, m.frame.header);
+          useInteraction.setState({ resize: { id: m.id, rect, moves }, guides });
+          return;
+        }
         let nw = Math.max(40, m.start.w + (w.x - m.startWorld.x));
         let nh = Math.max(32, m.start.h + (w.y - m.startWorld.y));
         if (m.aspect) {
@@ -382,7 +416,7 @@ export class InputController {
       case "resize": {
         const r = useInteraction.getState().resize;
         resetInteraction();
-        if (r) resizeCommit(r.id, r.rect);
+        if (r) resizeCommit(r.id, r.rect, undefined, r.moves);
         break;
       }
       case "connect": {

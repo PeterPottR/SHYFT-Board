@@ -217,13 +217,23 @@ export function moveCommit(input: Parameters<typeof applyMove>[2], label = "Move
   commit(input.ids.length > 1 ? `${label} ${input.ids.length} elements` : label, (d) => applyMove(d, lookup, input));
 }
 
-export function resizeCommit(id: string, rect: Rect, mergeKey?: string): void {
+export function resizeCommit(
+  id: string,
+  rect: Rect,
+  mergeKey?: string,
+  moves?: ReadonlyMap<string, { dx: number; dy: number }>,
+): void {
   commit(
     "Resize",
     (d) => {
       const e = d.elements[id];
       if (!e) return;
       Object.assign(e, { x: Math.round(rect.x), y: Math.round(rect.y), w: Math.round(rect.w), h: Math.round(rect.h) });
+      // Cards a section's border pushed along move in the same undo step.
+      for (const [cid, m] of moves ?? []) {
+        const c = d.elements[cid];
+        if (c) Object.assign(c, { x: Math.round(c.x + m.dx), y: Math.round(c.y + m.dy) });
+      }
       if (e.parentId) relayoutStacks(d, lookup, [e.parentId]);
       if (lookup(e.type)?.capabilities.childLayout === "stack") relayoutStacks(d, lookup, [e.id]);
     },

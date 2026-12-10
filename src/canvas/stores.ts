@@ -51,7 +51,8 @@ interface InteractionState {
   dropTarget: DropTarget | null;
   /** Temporary vertical offsets for column siblings making room for a drop (animated). */
   shift: ReadonlyMap<string, number>;
-  resize: { id: string; rect: Rect } | null;
+  /** Live resize; `moves` are the cards a section's border pushes along (world units, committed with the resize). */
+  resize: { id: string; rect: Rect; moves?: ReadonlyMap<string, { dx: number; dy: number }> } | null;
   /** Screen-space marquee. */
   marquee: Rect | null;
   guides: readonly Guide[];
