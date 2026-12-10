@@ -38,7 +38,18 @@ test("pasting links creates video and web link cards", async ({ page }) => {
   // Shortcut "l" opens an empty link card in edit mode; Enter commits the url.
   await page.keyboard.press("Escape");
   await page.keyboard.press("l");
-  await page.getByPlaceholder("Paste a YouTube, Vimeo or web link").fill("https://vimeo.com/76979871");
+  await page.getByPlaceholder("Paste a YouTube, Vimeo, Instagram or web link").fill("https://vimeo.com/76979871");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Play Vimeo video" })).toBeVisible();
+
+  // Instagram posts and reels: a portrait card that loads the official embed on click.
+  await page.keyboard.press("Escape");
+  await paste(page, "https://www.instagram.com/reel/C9q-Lm2OpqR/?igsh=abc");
+  const igPlay = cards.filter({ has: page.getByRole("button", { name: "Open Instagram post" }) });
+  await expect(igPlay).toHaveCount(1);
+  const ig = page.locator(`[data-el-id="${await igPlay.getAttribute("data-el-id")}"]`); // the button goes away on play
+  const box = (await ig.boundingBox())!;
+  expect(box.height).toBeGreaterThan(box.width);
+  await ig.getByRole("button", { name: "Open Instagram post" }).click();
+  await expect(ig.locator("iframe")).toHaveAttribute("src", "https://www.instagram.com/reel/C9q-Lm2OpqR/embed/");
 });

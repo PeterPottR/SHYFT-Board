@@ -24,12 +24,29 @@ describe("parseVideoUrl", () => {
       expect(parseVideoUrl(url), url).toEqual({ kind: "vimeo", embedId: "76979871" });
   });
 
+  it("recognises Instagram posts, reels and IGTV", () => {
+    const cases: [string, string][] = [
+      ["https://www.instagram.com/p/C8xYz_1AbCd/", "p/C8xYz_1AbCd"],
+      ["https://instagram.com/p/C8xYz_1AbCd?igsh=abc", "p/C8xYz_1AbCd"],
+      ["https://www.instagram.com/reel/C9q-Lm2Opq/?utm_source=ig_web_copy_link", "reel/C9q-Lm2Opq"],
+      ["https://www.instagram.com/reels/C9q-Lm2Opq/", "reel/C9q-Lm2Opq"],
+      ["https://www.instagram.com/someband/p/C8xYz_1AbCd/", "p/C8xYz_1AbCd"],
+      ["https://www.instagram.com/tv/B7tvCode12/", "tv/B7tvCode12"],
+      ["https://instagr.am/p/C8xYz_1AbCd/", "p/C8xYz_1AbCd"],
+    ];
+    for (const [url, embedId] of cases) expect(parseVideoUrl(url), url).toEqual({ kind: "instagram", embedId });
+  });
+
   it("falls back to web", () => {
     for (const url of [
       "https://example.com/watch?v=dQw4w9WgXcQ",
       "https://www.youtube.com/@channel",
       "https://www.youtube.com/watch?v=short",
       "https://vimeo.com/about",
+      "https://www.instagram.com/someband/",
+      "https://www.instagram.com/p/",
+      "https://www.instagram.com/toString/x/abcdef",
+      "https://www.instagram.com/p/bad%2Fcode/",
       "javascript:alert(1)",
       "not a url",
     ])

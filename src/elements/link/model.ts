@@ -5,7 +5,7 @@ import { parseVideoUrl } from "./parse";
 
 export const LinkContent = z.object({
   url: z.string(),
-  kind: z.enum(["youtube", "vimeo", "web"]),
+  kind: z.enum(["youtube", "vimeo", "instagram", "web"]),
   embedId: z.string().nullable(),
   title: z.string(),
   description: z.string(),
@@ -18,11 +18,17 @@ export type LinkContent = z.infer<typeof LinkContent>;
 
 export const VIDEO_LINK_SIZE = { w: 360, h: 247 };
 export const WEB_LINK_SIZE = { w: 300, h: 260 };
+/** Portrait: Instagram's embed shows the post with its header and caption. */
+export const INSTAGRAM_LINK_SIZE = { w: 320, h: 540 };
+
+/** Card size for a link kind. */
+export const linkSize = (kind: string) =>
+  kind === "web" ? WEB_LINK_SIZE : kind === "instagram" ? INSTAGRAM_LINK_SIZE : VIDEO_LINK_SIZE;
 
 /** createElementAt init for a pasted / dropped URL: kind known up front, card sized for video or web. */
 export function linkInit(url: string) {
   const video = parseVideoUrl(url);
-  return { content: { url: url.trim(), ...video }, ...(video.kind === "web" ? WEB_LINK_SIZE : VIDEO_LINK_SIZE) };
+  return { content: { url: url.trim(), ...video }, ...linkSize(video.kind) };
 }
 
 export class LinkElement extends BoardElement<LinkContent> {
@@ -44,6 +50,7 @@ export class LinkElement extends BoardElement<LinkContent> {
     const c = el.content;
     const kind = parseVideoUrl(c.url).kind; // stored kind lags behind a just-edited url
     if (kind === "web") return `Link: ${c.title || "(untitled)"} — ${c.url}`;
+    if (kind === "instagram") return `Instagram post: ${c.title || "(untitled)"} ${c.url}`;
     return `Video (${kind === "youtube" ? "YouTube" : "Vimeo"}): ${c.title || "(untitled)"} ${c.url}`;
   }
   plainText(el: ElementRecord<LinkContent>) {

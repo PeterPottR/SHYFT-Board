@@ -11,6 +11,8 @@ export interface ProjectSummary {
   type: ProjectRecord["type"];
   status: ProjectRecord["status"];
   updatedAt: string;
+  /** Cloud only: another account owns it and shared it with this one as an editor. */
+  sharedWithMe?: boolean;
 }
 
 /** A batch of persisted changes derived from command patches. */

@@ -48,6 +48,19 @@ async function webMeta(url: string): Promise<UnfurlResult> {
   return { ...parseHtmlMeta(html, finalUrl.toString()), kind: "web", embedId: null };
 }
 
+/** Instagram serves og tags only sometimes (often a login wall): use them when present, never fail the card. */
+async function instagramMeta(url: string, embedId: string): Promise<UnfurlResult> {
+  const meta = await webMeta(`https://www.instagram.com/${embedId}/`).catch(() => null);
+  return {
+    title: meta?.title ?? "",
+    description: meta?.description ?? "",
+    siteName: "Instagram",
+    thumbUrl: meta?.thumbUrl ?? null,
+    kind: "instagram",
+    embedId,
+  };
+}
+
 /** Link card metadata: title, description, site name and thumbnail for a pasted URL. */
 export async function GET(req: Request): Promise<Response> {
   if (!(await authorised(req))) return fail(401, "Sign in required");
@@ -55,7 +68,12 @@ export async function GET(req: Request): Promise<Response> {
   if (!raw || !/^https?:\/\//i.test(raw)) return fail(400, "Missing or invalid url");
   const { kind, embedId } = parseVideoUrl(raw);
   try {
-    const meta = kind !== "web" && embedId ? await videoMeta(raw, kind, embedId) : await webMeta(raw);
+    const meta =
+      !embedId || kind === "web"
+        ? await webMeta(raw)
+        : kind === "instagram"
+          ? await instagramMeta(raw, embedId)
+          : await videoMeta(raw, kind, embedId);
     return Response.json(meta, { headers: { "cache-control": "private, max-age=3600" } });
   } catch (err) {
     return fail(502, err instanceof Error ? err.message : "Unfurl failed");

@@ -2,10 +2,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { newAssetId, type AssetStore } from "../assets";
 
 const BUCKET = "board-assets";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Images in a private Supabase Storage bucket, one folder per user (enforced by storage RLS). */
 export class SupabaseAssetStore implements AssetStore {
   private readonly urls = new Map<string, Promise<string | null>>();
+  private collaborators: Promise<string[]> | null = null;
 
   constructor(private readonly db: SupabaseClient) {}
 
@@ -31,8 +33,24 @@ export class SupabaseAssetStore implements AssetStore {
   }
 
   async get(id: string): Promise<Blob | null> {
-    const { data, error } = await this.db.storage.from(BUCKET).download(await this.path(id));
-    return error ? null : data;
+    const own = await this.db.storage.from(BUCKET).download(await this.path(id));
+    if (!own.error) return own.data;
+    // Shared projects: an image lives in the folder of whoever uploaded it (owner or another editor).
+    this.collaborators ??= Promise.resolve(this.db.rpc("collaborator_ids")).then(({ data, error }) =>
+      error || !Array.isArray(data)
+        ? []
+        : data
+            // setof uuid arrives as plain values; tolerate the object form ({ collaborator_ids: uuid }) too.
+            .map((v: unknown) => (typeof v === "string" ? v : (v as { collaborator_ids?: unknown })?.collaborator_ids))
+            .filter((v): v is string => typeof v === "string" && UUID.test(v)),
+    );
+    const folders = await this.collaborators;
+    for (const uid of folders) {
+      const r = await this.db.storage.from(BUCKET).download(`${uid}/${id}`);
+      if (!r.error) return r.data;
+    }
+    this.collaborators = null; // someone may have shared a project since: ask again next time
+    return null;
   }
 
   url(id: string): Promise<string | null> {

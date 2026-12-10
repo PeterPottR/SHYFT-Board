@@ -27,16 +27,26 @@ export class SupabaseRepository implements ProjectRepository {
   ) {}
 
   async listProjects(): Promise<ProjectSummary[]> {
-    const { data, error } = await this.db
-      .from(TABLE)
-      .select("collection,id,data,deleted")
-      .eq("collection", "projects")
-      .eq("deleted", false);
+    const [{ data, error }, { data: auth }] = await Promise.all([
+      this.db.from(TABLE).select("collection,id,data,deleted,owner").eq("collection", "projects").eq("deleted", false),
+      this.db.auth.getSession(),
+    ]);
     if (error) throw error;
+    const rows = data as (RemoteRow & { owner: string })[];
+    const me = auth.session?.user.id;
+    const shared = new Set(rows.filter((r) => me && r.owner !== me).map((r) => r.id));
     const snap = emptyDocState();
-    applyRemoteRows(snap, data as RemoteRow[]);
+    applyRemoteRows(snap, rows);
     return Object.values(snap.projects)
-      .map(({ id, title, client, type, status, updatedAt }) => ({ id, title, client, type, status, updatedAt }))
+      .map(({ id, title, client, type, status, updatedAt }) => ({
+        id,
+        title,
+        client,
+        type,
+        status,
+        updatedAt,
+        ...(shared.has(id) && { sharedWithMe: true }),
+      }))
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 

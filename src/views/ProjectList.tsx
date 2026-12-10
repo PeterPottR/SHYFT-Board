@@ -245,10 +245,12 @@ export function ProjectList() {
                     {p.client && <span className="mt-1 block truncate text-sm text-fg-muted">{p.client}</span>}
                   </span>
                   <span className="label-caps whitespace-nowrap text-fg-faint">
+                    {p.sharedWithMe && <span className="text-accent">Shared with you · </span>}
                     {p.status} · <time dateTime={p.updatedAt}>{formatEdited(p.updatedAt)}</time>
                   </span>
                 </Link>
-                <DeleteProject title={p.title} onDelete={() => remove(p.id)} />
+                {/* Only the owner deletes a project; an editor of a shared one cannot. */}
+                {!p.sharedWithMe && <DeleteProject title={p.title} onDelete={() => remove(p.id)} />}
               </li>
             ))}
           </ul>

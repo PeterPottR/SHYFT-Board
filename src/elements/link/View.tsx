@@ -8,7 +8,7 @@ import { getWorkspace } from "@/state/workspace";
 import { Skeleton } from "../note/View";
 import type { ElementRenderProps } from "../registry";
 import { EditableText } from "../shared/EditableText";
-import { VIDEO_LINK_SIZE, WEB_LINK_SIZE, type LinkContent } from "./model";
+import { linkSize, WEB_LINK_SIZE, type LinkContent } from "./model";
 import { hostOf, parseVideoUrl, UnfurlResult } from "./parse";
 
 const cmd = elementCommands(() => undefined);
@@ -33,12 +33,12 @@ function useUnfurl(id: string, c: LinkContent, active: boolean): "idle" | "loadi
         const { bus } = getWorkspace();
         const el = bus.state.elements[id];
         if (!el) return;
-        // A card made empty (toolbar / L) has the web size; a video link gets the 16:9 video size instead.
+        // A card made empty (toolbar / L) has the web size; a video or Instagram link gets its own shape instead.
         const toVideo = meta.kind !== "web" && !el.parentId && el.w === WEB_LINK_SIZE.w && el.h === WEB_LINK_SIZE.h;
         bus.dispatch(
           [
             cmd.updateContent({ id, content: { ...meta, fetchedFor: url } }),
-            ...(toVideo ? [cmd.updateElements({ updates: [{ id, patch: { ...VIDEO_LINK_SIZE } }] })] : []),
+            ...(toVideo ? [cmd.updateElements({ updates: [{ id, patch: { ...linkSize(meta.kind) } }] })] : []),
           ],
           { history: false },
         );
@@ -69,7 +69,7 @@ export function LinkView({ element, lod, editing }: ElementRenderProps) {
             value={c.url}
             multiline={false}
             className="text-[14px] text-fg"
-            placeholder="Paste a YouTube, Vimeo or web link"
+            placeholder="Paste a YouTube, Vimeo, Instagram or web link"
             removeIfEmpty
           />
         </div>
@@ -91,7 +91,7 @@ function VideoCard({
   meta,
   loading,
 }: {
-  kind: "youtube" | "vimeo";
+  kind: "youtube" | "vimeo" | "instagram";
   embedId: string;
   c: LinkContent;
   meta: LinkContent | null;
@@ -102,8 +102,10 @@ function VideoCard({
   const src =
     kind === "youtube"
       ? `https://www.youtube-nocookie.com/embed/${embedId}?autoplay=1`
-      : `https://player.vimeo.com/video/${embedId}?autoplay=1`;
-  const site = kind === "youtube" ? "YouTube" : "Vimeo";
+      : kind === "instagram"
+        ? `https://www.instagram.com/${embedId}/embed/` // embedId is "<p|reel|tv>/<code>", validated by parseVideoUrl
+        : `https://player.vimeo.com/video/${embedId}?autoplay=1`;
+  const site = kind === "youtube" ? "YouTube" : kind === "instagram" ? "Instagram" : "Vimeo";
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-[inherit]">
       <div className="relative min-h-0 flex-1 bg-black">
@@ -118,11 +120,15 @@ function VideoCard({
           />
         ) : (
           <>
+            {kind === "instagram" && (
+              // Instagram rarely gives a preview image to servers: a quiet gradient stands in.
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_110%,#f9ce34_0%,#ee2a7b_45%,#6228d7_100%)] opacity-25" />
+            )}
             {thumb && <Thumb src={thumb} />}
             <button
               type="button"
               data-interactive
-              aria-label={`Play ${site} video`}
+              aria-label={kind === "instagram" ? "Open Instagram post" : `Play ${site} video`}
               onClick={() => setPlaying(true)}
               className="group/play absolute left-1/2 top-1/2 flex h-12 w-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition-[background-color,transform] duration-200 ease-cine hover:scale-105 hover:bg-brand"
             >

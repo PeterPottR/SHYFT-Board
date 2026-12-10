@@ -1,9 +1,12 @@
 /** Pure link helpers (shared by the link card and the /api/unfurl route). */
 import { z } from "zod";
 
-export type LinkKind = "youtube" | "vimeo" | "web";
+export type LinkKind = "youtube" | "vimeo" | "instagram" | "web";
 
 const YT_ID = /^[\w-]{11}$/;
+const IG_CODE = /^[\w-]{5,40}$/;
+/** Instagram post types that have an official /embed page. */
+const IG_TYPES: Record<string, string> = { p: "p", reel: "reel", reels: "reel", tv: "tv" };
 
 /** Which player a URL belongs to, and the id to embed. Anything unrecognised is a plain web link. */
 export function parseVideoUrl(raw: string): { kind: LinkKind; embedId: string | null } {
@@ -29,6 +32,13 @@ export function parseVideoUrl(raw: string): { kind: LinkKind; embedId: string | 
     // vimeo.com/ID, vimeo.com/channels/x/ID, vimeo.com/groups/x/videos/ID, player.vimeo.com/video/ID: the last numeric segment.
     const id = [...parts].reverse().find((p) => /^\d{6,}$/.test(p));
     return id ? { kind: "vimeo", embedId: id } : web;
+  }
+
+  if (host === "instagram.com" || host === "instagr.am") {
+    // /p/CODE, /reel/CODE, /reels/CODE, /tv/CODE, also /USERNAME/p/CODE. embedId = "<type>/<code>".
+    const i = parts.findIndex((p) => Object.hasOwn(IG_TYPES, p));
+    const code = i >= 0 ? parts[i + 1] : undefined;
+    return code && IG_CODE.test(code) ? { kind: "instagram", embedId: `${IG_TYPES[parts[i]]}/${code}` } : web;
   }
   return web;
 }
@@ -100,7 +110,7 @@ export const UnfurlResult = z.object({
   description: z.string(),
   siteName: z.string(),
   thumbUrl: z.string().nullable(),
-  kind: z.enum(["youtube", "vimeo", "web"]),
+  kind: z.enum(["youtube", "vimeo", "instagram", "web"]),
   embedId: z.string().nullable(),
 });
 export type UnfurlResult = z.infer<typeof UnfurlResult>;

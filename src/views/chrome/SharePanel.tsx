@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { updateProject } from "@/core/commands";
 import { cloudEnabled } from "@/data/cloud/client";
+import { addEditor, listAccounts, listEditors, removeEditor, useProjectRole, type Account } from "@/data/cloud/members";
 import { newShareToken } from "@/data/cloud/share-snapshot";
 import { publishShare, shareLink, stopShare, useShareStatus } from "@/data/cloud/share";
 import { getWorkspace, useDoc, useWorkspaceMeta } from "@/state/workspace";
@@ -12,8 +13,9 @@ import { Icon } from "./icons";
 /** While a project is shared, every finished save republishes the snapshot (debounced). */
 export function useAutoPublish(projectId: string) {
   const token = useDoc((s) => s.projects[projectId]?.share?.token ?? null);
+  const owner = useProjectRole(projectId) === "owner"; // the link belongs to the owner; editors cannot republish it
   useEffect(() => {
-    if (!cloudEnabled || !token) return;
+    if (!cloudEnabled || !token || !owner) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const unsub = useWorkspaceMeta.subscribe((s, prev) => {
       if (s.saveStatus !== "saved" || prev.saveStatus === "saved") return;
@@ -24,7 +26,7 @@ export function useAutoPublish(projectId: string) {
       unsub();
       clearTimeout(timer);
     };
-  }, [projectId, token]);
+  }, [projectId, token, owner]);
 }
 
 export function ShareButton({ projectId }: { projectId: string }) {
@@ -40,7 +42,7 @@ export function ShareButton({ projectId }: { projectId: string }) {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label="Share"
-        title="Share a view-only link"
+        title="Share: editors and a view-only link"
         className={`label-caps flex items-center gap-1.5 rounded-full px-2 py-1 transition-colors ${
           shared
             ? "bg-brand text-white hover:bg-brand-hover"
@@ -72,6 +74,7 @@ function SharePanel({
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState<"link" | "present" | null>(null);
   const [confirmStop, setConfirmStop] = useState(false);
+  const role = useProjectRole(projectId);
 
   useEffect(() => {
     const down = (e: PointerEvent) => {
@@ -127,9 +130,7 @@ function SharePanel({
       className="bg-panel fixed inset-x-0 bottom-0 z-40 rounded-t-[10px] border border-border bg-bg-elev p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-[0_24px_60px_-12px_rgb(0_0_0/0.7)] sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-[calc(3.5rem+env(safe-area-inset-top))] sm:w-[380px] sm:rounded-[8px] sm:pb-4"
     >
       <div className="flex items-center justify-between">
-        <p className="eyebrow">
-          Share <span className="font-serif text-[13px] normal-case italic tracking-normal text-fg">view only</span>
-        </p>
+        <p className="eyebrow">Share</p>
         <button onClick={onClose} aria-label="Close" className="text-fg-faint transition-colors hover:text-fg">
           <Icon name="close" size={16} />
         </button>
@@ -139,9 +140,15 @@ function SharePanel({
         <p className="mt-4 text-sm leading-relaxed text-fg-muted">
           Sharing needs cloud sync. Open the hosted app and sign in to share this board.
         </p>
+      ) : role === null ? (
+        <p className="label-caps pulse-dot mt-4 text-fg-faint">Loading</p>
+      ) : role !== "owner" ? (
+        <Editors projectId={projectId} owner={false} />
       ) : !share ? (
         <>
-          <p className="mt-4 text-sm leading-relaxed text-fg-muted">
+          <Editors projectId={projectId} owner />
+          <p className="label-caps mt-6 border-t border-border pt-4 text-fg-muted">View-only link</p>
+          <p className="mt-3 text-sm leading-relaxed text-fg-muted">
             Send a link to a client. They see this board as it is: they can zoom, pan, play videos and open links, but can&apos;t
             change anything. The link updates when you edit.
           </p>
@@ -155,7 +162,9 @@ function SharePanel({
         </>
       ) : (
         <>
-          <div className="mt-4 flex items-center gap-2">
+          <Editors projectId={projectId} owner />
+          <p className="label-caps mt-6 border-t border-border pt-4 text-fg-muted">View-only link</p>
+          <div className="mt-3 flex items-center gap-2">
             <input
               readOnly
               value={link}
@@ -240,5 +249,124 @@ function SharePanel({
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * Edit access: the owner picks accounts that can edit this board (same rights as the owner, except managing
+ * access and the view-only link). Editors see who else has access.
+ */
+function Editors({ projectId, owner }: { projectId: string; owner: boolean }) {
+  const [editors, setEditors] = useState<Account[] | null>(null);
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [pick, setPick] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    Promise.all([listEditors(projectId), owner ? listAccounts() : Promise.resolve([])])
+      .then(([e, a]) => {
+        if (!alive) return;
+        setEditors(e);
+        setAccounts(a);
+      })
+      .catch((err: unknown) => {
+        console.error(err);
+        if (!alive) return;
+        setEditors([]);
+        setError("Editor sharing is not available yet (database migration 003 not run).");
+      });
+    return () => {
+      alive = false;
+    };
+  }, [projectId, owner]);
+
+  const change = async (fn: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await fn();
+      setEditors(await listEditors(projectId));
+      setPick("");
+    } catch (err) {
+      console.error(err);
+      setError("Could not change access. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  const choices = accounts.filter((a) => !editors?.some((e) => e.id === a.id));
+
+  return (
+    <section aria-label="Editors" className="mt-4">
+      <p className="label-caps text-fg-muted">Can edit</p>
+      {owner ? (
+        <p className="mt-2 text-sm leading-relaxed text-fg-muted">
+          Editors open this board from their own project list and change it with you, live.
+        </p>
+      ) : (
+        <p className="mt-2 text-sm leading-relaxed text-fg-muted">
+          You can edit this board. Only its owner can change who has access.
+        </p>
+      )}
+      {editors === null ? (
+        <p className="label-caps pulse-dot mt-3 text-fg-faint">Loading</p>
+      ) : (
+        <ul className="mt-3 flex flex-col gap-1">
+          {editors.length === 0 && <li className="text-sm text-fg-faint">Only you so far.</li>}
+          {editors.map((e) => (
+            <li key={e.id} className="flex items-center justify-between gap-2 rounded-full bg-bg px-3 py-1.5 text-sm">
+              <span className="min-w-0 truncate text-fg">{e.email}</span>
+              {owner && (
+                <button
+                  onClick={() => void change(() => removeEditor(projectId, e.id))}
+                  disabled={busy}
+                  aria-label={`Remove ${e.email}`}
+                  className="label-caps shrink-0 text-fg-faint transition-colors hover:text-danger disabled:opacity-50"
+                >
+                  Remove
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {owner && editors !== null && (
+        <form
+          className="mt-3 flex items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (pick) void change(() => addEditor(projectId, pick));
+          }}
+        >
+          <select
+            value={pick}
+            onChange={(e) => setPick(e.target.value)}
+            aria-label="Account to add as editor"
+            disabled={!choices.length}
+            className="h-9 min-w-0 flex-1 rounded-full border border-border-input bg-bg px-3 text-sm text-fg outline-none focus:border-accent disabled:opacity-50"
+          >
+            <option value="">{choices.length ? "Choose an account…" : "No other accounts"}</option>
+            {choices.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.email}
+              </option>
+            ))}
+          </select>
+          <button
+            disabled={!pick || busy}
+            className="label-caps h-9 shrink-0 rounded-full bg-brand px-4 text-white transition-colors hover:bg-brand-hover disabled:opacity-50"
+          >
+            {busy ? "…" : "Add editor"}
+          </button>
+        </form>
+      )}
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-danger">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }
